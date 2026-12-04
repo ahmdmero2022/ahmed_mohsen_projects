@@ -1,0 +1,40 @@
+EMH database test run - Oracle Database Free (19c-compatible SQL), 2026-12-03
+==== EMH database test suite ====
+PASS  TC-DB-01 internal mail delivered + ref no
+PASS  TC-DB-02 new-mail notification created
+PASS  TC-DB-03 send without recipients rejected
+PASS  TC-DB-04 confidential -> pending approval, not delivered
+PASS  TC-DB-05 approval routed to line manager
+PASS  TC-DB-06 self approval blocked
+PASS  TC-DB-07 non-approver blocked
+PASS  TC-DB-08 approved mail delivered
+PASS  TC-DB-09a reject without comment blocked
+PASS  TC-DB-09b rejected mail editable again (DRAFT)
+PASS  TC-DB-10 DLP password blocked + masked
+PASS  TC-DB-11 DLP card number blocked
+PASS  TC-DB-12 DLP IBAN -> approval
+PASS  TC-DB-13 DLP preview warns
+PASS  TC-DB-14 reply -> RESPONDED
+PASS  TC-DB-15 reply threaded
+PASS  TC-DB-16 recall after read blocked
+PASS  TC-DB-17 recall before read
+PASS  TC-DB-18 restricted forward blocked
+PASS  TC-DB-19 outsider cannot view restricted mail
+PASS  TC-DB-20 auditor can view any mail
+PASS  TC-DB-21 legal hold blocks delete
+PASS  TC-DB-22 audit log append-only
+PASS  TC-DB-23 task inherits project
+PASS  TC-DB-24 stranger cannot update task
+PASS  TC-DB-25 assignee completes task
+PASS  TC-DB-26 list expanded (5) and TO beats CC
+PASS  TC-DB-27a .exe rejected
+PASS  TC-DB-27b pdf stored with SHA-256
+PASS  TC-DB-28 restricted attachment blocked
+PASS  TC-DB-29 delegate receives approval
+PASS  TC-DB-30 delegate never equals sender
+PASS  TC-DB-31 broadcast needs approval
+PASS  TC-DB-32 overdue + manager escalation
+PASS  TC-DB-33 reply to foreign mail blocked
+PASS  TC-DB-34 foreign draft protected
+PASS  TC-DB-35 audit events recorded
+==== RESULT: 37 passed, 0 failed ====

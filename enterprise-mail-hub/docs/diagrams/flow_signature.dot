@@ -1,0 +1,18 @@
+digraph signature { graph [rankdir=TB fontname="IBM Plex Sans" label="Process 5 — sign and verify (emh_sign_pkg)" labelloc=t fontsize=18 nodesep=.4 ranksep=.45 bgcolor="white"];
+node [fontname="IBM Plex Sans" fontsize=11 shape=box style="rounded,filled" fillcolor="#f3f5fa" color="#9aa5ad" margin=".18,.08"];
+edge [fontname="IBM Plex Sans" fontsize=10 color="#1C2733" fontcolor="#5b6770"];
+node [shape=box]; 
+ s [label="User presses Sign on a sent message\n(or Sign when sent at release)" shape=oval fillcolor="#24439c" fontcolor=white color="#24439c"];
+ w [label="Part in the message?\nsender → AUTHOR · approver → APPROVAL\nrecipient → RECEIPT" shape=diamond style=filled fillcolor="white" color="#1C2733" margin="0.05,0.03"];
+ no [label="Refused: no part in it,\nor already signed in that part" shape=oval fillcolor="#b3362f" fontcolor=white color="#b3362f"];
+ m [label="Build the manifest (canonical JSON)\nref no, sender, recipients, classification,\ncategory, priority, project, sent date,\nSHA-256 of the text,\nrole + name + size + SHA-256 of every file"];
+ h [label="HMAC-SHA256 with the active key (EMH_SIGN_KEYS)\nover manifest hash, signer, reason, time"];
+ st [label="Insert EMH_SIGNATURES (read-only row)\naudit SIGNATURE_ADDED" shape=oval fillcolor="#24439c" fontcolor=white color="#24439c"];
+ v [label="Verify (button, or any view of the message)" shape=oval fillcolor="#24439c" fontcolor=white color="#24439c"];
+ r [label="Recompute the seal from the stored row" shape=diamond style=filled fillcolor="white" color="#1C2733" margin="0.05,0.03"];
+ t [label="TAMPERED — record altered\naudit SIGNATURE_BROKEN" shape=oval fillcolor="#b3362f" fontcolor=white color="#b3362f"];
+ c [label="Rebuild the manifest from the message now;\nsame as signed?" shape=diamond style=filled fillcolor="white" color="#1C2733" margin="0.05,0.03"];
+ ch [label="CHANGED — names what changed\n(text, subject, file changed / added / removed)" shape=oval fillcolor="#b3362f" fontcolor=white color="#b3362f"];
+ ok [label="VALID · audit SIGNATURE_VERIFIED" shape=oval fillcolor="#24439c" fontcolor=white color="#24439c"];
+ s -> w; w -> no [label="none"]; w -> m [label="yes"]; m -> h -> st;
+ v -> r; r -> t [label="differs"]; r -> c [label="matches"]; c -> ch [label="no"]; c -> ok [label="yes"]; }

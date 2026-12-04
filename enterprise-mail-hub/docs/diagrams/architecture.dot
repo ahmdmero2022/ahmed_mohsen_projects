@@ -1,0 +1,16 @@
+digraph arch { graph [rankdir=LR fontname="IBM Plex Sans" label="Architecture" labelloc=t fontsize=18 nodesep=.5 ranksep=.8 bgcolor="white"];
+ node [fontname="IBM Plex Sans" fontsize=11 shape=box style="rounded,filled" fillcolor="#f3f5fa" color="#9aa5ad" margin=".2,.1"];
+ edge [fontname="IBM Plex Sans" fontsize=10 color="#1C2733" fontcolor="#5b6770"];
+ u [label="Browser\n(desktop / mobile)" shape=oval fillcolor="#24439c" fontcolor=white color="#24439c"];
+ subgraph cluster_mid { label="Middle tier" style="rounded,dashed" color="#9aa5ad" fontcolor="#24439c";
+   ords [label="ORDS 24.x\n(Tomcat / standalone, TLS)"]; }
+ subgraph cluster_db { label="Oracle Database 19c" style="rounded,dashed" color="#9aa5ad" fontcolor="#24439c";
+   apex [label="APEX 24.1 engine\nEMH application\n(pages, auth/authorization schemes)" fillcolor="#e5edf6"];
+   auth [label="AUTH.Pkg_Security\n(house authentication)" fillcolor="#f8f0d6" color="#c9a227"];
+   pk [label="EMH packages\nmail · gov · security\nops · notify · sign · util" fillcolor="#e7ecf9"];
+   tb [label="EMH schema\n23 tables · 8 views · 1 MV\ntriggers · audit log" fillcolor="#e7ecf9"];
+   jobs [label="DBMS_SCHEDULER\nSLA escalation (hourly)\nretention (daily) · MV refresh"];
+   vpd [label="Optional VPD policy\n(DBMS_RLS)" style="rounded,dashed"]; }
+ smtp [label="Corporate SMTP relay\n(optional, content-free alerts)" style="rounded,dashed"];
+ u -> ords [label="HTTPS"]; ords -> apex; apex -> auth [label="authenticate"]; apex -> pk [label="processes,\nregion SQL"];
+ pk -> tb; jobs -> pk; vpd -> tb [style=dashed]; pk -> smtp [label="apex_mail" style=dashed]; }

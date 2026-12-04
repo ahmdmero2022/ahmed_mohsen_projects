@@ -1,0 +1,16 @@
+digraph sla { graph [rankdir=TB fontname="IBM Plex Sans" label="Process 3 — response SLA and escalation (job EMH_SLA_ESCALATION_JOB, hourly)" labelloc=t fontsize=18 nodesep=.4 ranksep=.45 bgcolor="white"];
+node [fontname="IBM Plex Sans" fontsize=11 shape=box style="rounded,filled" fillcolor="#f3f5fa" color="#9aa5ad" margin=".18,.08"];
+edge [fontname="IBM Plex Sans" fontsize=10 color="#1C2733" fontcolor="#5b6770"];
+node [shape=box]; 
+ s [label="Mail sent with\n“response required”" shape=oval fillcolor="#24439c" fontcolor=white color="#24439c"];
+ p [label="Recipient line: response PENDING\ndue date set" fillcolor="#f8f0d6" color="#c9a227"];
+ a [label="Recipient acts before due date?" shape=diamond style=filled fillcolor="white" color="#1C2733" margin="0.05,0.03"];
+ ack [label="Acknowledge → ACKNOWLEDGED"];
+ rep [label="Reply → RESPONDED"];
+ met [label="SLA result MET" shape=oval fillcolor="#24439c" fontcolor=white color="#24439c"];
+ job [label="Hourly job: due date passed\nand not escalated" shape=diamond style=filled fillcolor="white" color="#1C2733" margin="0.05,0.03"];
+ ov [label="Mark OVERDUE · set escalated_on\nnotify recipient, recipient's manager\nand the sender · audit RESPONSE_ESCALATED"];
+ late [label="Answered later → SLA result LATE"];
+ br [label="Never answered → BREACHED\n(reports 61 / 62, dashboard)" shape=oval fillcolor="#b3362f" fontcolor=white color="#b3362f"];
+ s -> p -> a; a -> ack [label="yes"]; a -> rep [label="yes"]; ack -> met; rep -> met;
+ a -> job [label="no"]; job -> ov [label="yes"]; ov -> late [label="answer"]; ov -> br [label="no answer"]; }

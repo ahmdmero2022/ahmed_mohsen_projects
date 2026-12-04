@@ -1,0 +1,160 @@
+[
+ {
+  "name": "Mailbox lists messages",
+  "ok": true,
+  "detail": "50 rows"
+ },
+ {
+  "name": "Reading pane shows the message",
+  "ok": true
+ },
+ {
+  "name": "Message page opens",
+  "ok": true,
+  "detail": "Message EMH-2026-000001"
+ },
+ {
+  "name": "Reply opens compose with subject",
+  "ok": true,
+  "detail": "RE: ERP-26 daily stand-up notes - day 1"
+ },
+ {
+  "name": "Reply is sent with a reference number",
+  "ok": true,
+  "detail": "Success Message\nSent as EMH-2026-000208."
+ },
+ {
+  "name": "Confidential message goes to approval",
+  "ok": true,
+  "detail": "Success Message\nSent for approval. Recipients get it once it is approved."
+ },
+ {
+  "name": "Confidential banner shown on the message page",
+  "ok": true,
+  "detail": "Confidential\nInternal circulation on a need-to-know basis. Forwarding is logged."
+ },
+ {
+  "name": "Policy hint warns while typing",
+  "ok": true,
+  "detail": "Policy check: Salary information (REQUIRE APPROVAL)"
+ },
+ {
+  "name": "Task created from message",
+  "ok": true,
+  "detail": "Success Message\nTask created from this message."
+ },
+ {
+  "name": "Task status updated in modal",
+  "ok": true
+ },
+ {
+  "name": "Notification badge shows unread count",
+  "ok": true,
+  "detail": "97"
+ },
+ {
+  "name": "Notifications dialog lists notifications",
+  "ok": true,
+  "detail": "50 items"
+ },
+ {
+  "name": "Opening a notification goes to its item and marks it read",
+  "ok": true,
+  "detail": "badge 97 -> 96, now on \"Tasks\""
+ },
+ {
+  "name": "Mark all as read clears unread",
+  "ok": true
+ },
+ {
+  "name": "Badge disappears when nothing is unread",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "Approval request visible to manager",
+  "ok": true
+ },
+ {
+  "name": "Approved message leaves the queue",
+  "ok": true,
+  "detail": "1 rows before reload"
+ },
+ {
+  "name": "Invalid DLP pattern is rejected",
+  "ok": true
+ },
+ {
+  "name": "Manager sees the scope toggle",
+  "ok": true
+ },
+ {
+  "name": "Organisation scope widens the project list",
+  "ok": true,
+  "detail": "1 -> 5 projects"
+ },
+ {
+  "name": "Scope note follows the toggle",
+  "ok": true
+ },
+ {
+  "name": "Scope switch raises no JS errors",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "Me scope restores the personal view",
+  "ok": true
+ },
+ {
+  "name": "Employee does not see the scope toggle",
+  "ok": true
+ },
+ {
+  "name": "Decision without a main document is not sent",
+  "ok": true
+ },
+ {
+  "name": "Decision with a main document is sent",
+  "ok": true,
+  "detail": "Success Message\nSent as EMH-2026-000210."
+ },
+ {
+  "name": "Message page shows the main document",
+  "ok": true
+ },
+ {
+  "name": "Additional attachment listed under it",
+  "ok": true
+ },
+ {
+  "name": "Sign when sent adds the sender signature",
+  "ok": true,
+  "detail": "Maya Said Lead Solutions Architect · Signed as the sender 04 Dec 2026 12:42 · EMH seal Valid"
+ },
+ {
+  "name": "Files show as signed",
+  "ok": true
+ },
+ {
+  "name": "Viewer opens the main document",
+  "ok": true
+ },
+ {
+  "name": "PDF is served inline for the viewer",
+  "ok": true,
+  "detail": "application/pdf; charset=utf-8 | inline; filename=\"Decision-record-107405.pdf\"; filename*=UTF-8''Decision-record-107405.pdf"
+ },
+ {
+  "name": "Next shows the CSV as a table",
+  "ok": true
+ },
+ {
+  "name": "Verification reports all signatures valid",
+  "ok": true
+ },
+ {
+  "name": "Mail categories admin shows the main document rule",
+  "ok": true
+ }
+]

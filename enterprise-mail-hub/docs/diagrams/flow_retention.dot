@@ -1,0 +1,12 @@
+digraph retention { graph [rankdir=TB fontname="IBM Plex Sans" label="Process 4 — retention and legal hold (job EMH_RETENTION_JOB, daily 02:15)" labelloc=t fontsize=18 nodesep=.4 ranksep=.45 bgcolor="white"];
+node [fontname="IBM Plex Sans" fontsize=11 shape=box style="rounded,filled" fillcolor="#f3f5fa" color="#9aa5ad" margin=".18,.08"];
+edge [fontname="IBM Plex Sans" fontsize=10 color="#1C2733" fontcolor="#5b6770"];
+node [shape=box]; 
+ s [label="Daily job starts" shape=oval fillcolor="#24439c" fontcolor=white color="#24439c"];
+ f [label="Find sent messages with\nretention_until < today"];
+ h [label="Legal hold on message?" shape=diamond style=filled fillcolor="white" color="#1C2733" margin="0.05,0.03"];
+ k [label="Keep — skipped\n(delete trigger also refuses:\nORA-20901)" fillcolor="#f8f0d6" color="#c9a227"];
+ d [label="Delete recipients, attachments,\nnotifications, approvals,\nfindings, message"];
+ a [label="Audit RETENTION_PURGE\nwith count" shape=oval fillcolor="#24439c" fontcolor=white color="#24439c"];
+ g [label="Governance officer places /\nlifts legal hold (audited)" shape=note fillcolor="#f8f0d6" color="#c9a227"];
+ s -> f -> h; h -> k [label="yes"]; h -> d [label="no"]; d -> a; g -> h [style=dashed]; }

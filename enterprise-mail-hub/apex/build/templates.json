@@ -1,0 +1,91 @@
+{
+ "Breadcrumb": {
+  "Breadcrumb": 3481507724062320
+ },
+ "Button": {
+  "Icon": 3480911946062319,
+  "Text": 3481485791062319,
+  "Text with Icon": 3479245134062318
+ },
+ "Calendar": {
+  "Calendar": 3481642512062321
+ },
+ "Item Label": {
+  "Hidden": 3477946897062317,
+  "Optional": 3478097920062317,
+  "Optional - Above": 3478629591062317,
+  "Optional - Floating": 3477186491062316,
+  "Required": 3478142728062317,
+  "Required - Above": 3478776185062317,
+  "Required - Floating": 3477242058062317
+ },
+ "List": {
+  "Badge List": 3451775107062310,
+  "Cards": 3455719598062312,
+  "Links List": 3461365115062313,
+  "Media List": 3462915678062313,
+  "Menu Bar": 3465772905062313,
+  "Menu Popup": 3466712684062314,
+  "Navigation Bar": 3467325533062314,
+  "Side Navigation Menu": 3467767389062314,
+  "Tabs": 3469503736062315,
+  "Top Navigation Mega Menu": 3471140943062315,
+  "Top Navigation Menu": 3473164813062315,
+  "Top Navigation Tabs": 3474191500062315,
+  "Wizard Progress": 3475738686062316
+ },
+ "Page": {
+  "Drawer": 3303894609062278,
+  "Left Side Column": 3316314426062287,
+  "Left and Right Side Columns": 3323795692062288,
+  "Login": 3312249617062286,
+  "Marquee": 3306799838062285,
+  "Minimal (No Navigation)": 3327789035062288,
+  "Modal Dialog": 3310767375062286,
+  "Right Side Column": 3320024213062287,
+  "Standard": 3331185308062289,
+  "Wizard Modal Dialog": 3314886696062287
+ },
+ "Popup List of Values": {
+  "Popup LOV": 3481722370062322
+ },
+ "Region": {
+  "Alert": 3355356821062295,
+  "Blank with Attributes": 3424951785062304,
+  "Blank with Attributes (No Grid)": 3413735989062303,
+  "Buttons Container": 3367271660062296,
+  "Cards Container": 3360549116062295,
+  "Carousel Container": 3402031866062301,
+  "Collapsible": 3381247718062298,
+  "Content Block": 3371389431062297,
+  "Hero": 3396023052062300,
+  "Image": 3349913353062294,
+  "Inline Dialog": 3391644721062299,
+  "Inline Drawer": 3345334759062293,
+  "Inline Popup": 3334575160062290,
+  "Interactive Report": 3362662038062296,
+  "Item Container": 3342839479062293,
+  "Login": 3399578926062301,
+  "Search Results Container": 3340178065062293,
+  "Standard": 3415188126062303,
+  "Tabs Container": 3411167198062302,
+  "Title Bar": 3376122477062297,
+  "Wizard Container": 3364794109062296
+ },
+ "Report": {
+  "Alerts": 3446111754062309,
+  "Badge List": 3437521370062308,
+  "Cards": 3446383420062309,
+  "Comments": 3444908372062309,
+  "Content Row": 3426969430062306,
+  "Contextual Info": 3441198729062308,
+  "Media List": 3430104011062306,
+  "Search Results": 3451507427062310,
+  "Standard": 3442369287062308,
+  "Timeline": 3426384048062305,
+  "Value Attribute Pairs - Column": 3435589256062307,
+  "Value Attribute Pairs - Row": 3433531434062307
+ },
+ "_nav_menu": 3303572937062276,
+ "_nav_bar": 3592925587062428
+}

@@ -1,0 +1,334 @@
+[
+ {
+  "user": "RAMI.AZIZ",
+  "page": 1,
+  "title": "Dashboard",
+  "ok": true,
+  "probs": [],
+  "jsErrors": []
+ },
+ {
+  "user": "RAMI.AZIZ",
+  "page": 2,
+  "title": "Mailbox",
+  "ok": true,
+  "probs": [],
+  "jsErrors": []
+ },
+ {
+  "user": "RAMI.AZIZ",
+  "page": 4,
+  "title": "Compose",
+  "ok": true,
+  "probs": [],
+  "jsErrors": []
+ },
+ {
+  "user": "RAMI.AZIZ",
+  "page": 10,
+  "title": "Projects",
+  "ok": true,
+  "probs": [],
+  "jsErrors": []
+ },
+ {
+  "user": "RAMI.AZIZ",
+  "page": 15,
+  "title": "Operations",
+  "ok": true,
+  "probs": [],
+  "jsErrors": []
+ },
+ {
+  "user": "RAMI.AZIZ",
+  "page": 20,
+  "title": "Tasks",
+  "ok": true,
+  "probs": [],
+  "jsErrors": []
+ },
+ {
+  "user": "RAMI.AZIZ",
+  "page": 30,
+  "title": "Approvals",
+  "ok": true,
+  "probs": [],
+  "jsErrors": []
+ },
+ {
+  "user": "RAMI.AZIZ",
+  "page": 40,
+  "title": "Governance - policy findings",
+  "ok": true,
+  "probs": [],
+  "jsErrors": []
+ },
+ {
+  "user": "RAMI.AZIZ",
+  "page": 41,
+  "title": "DLP rules",
+  "ok": true,
+  "probs": [],
+  "jsErrors": []
+ },
+ {
+  "user": "RAMI.AZIZ",
+  "page": 42,
+  "title": "Classifications",
+  "ok": true,
+  "probs": [],
+  "jsErrors": []
+ },
+ {
+  "user": "RAMI.AZIZ",
+  "page": 43,
+  "title": "Governance - legal holds",
+  "ok": true,
+  "probs": [],
+  "jsErrors": []
+ },
+ {
+  "user": "RAMI.AZIZ",
+  "page": 50,
+  "title": "Audit trail",
+  "ok": true,
+  "probs": [],
+  "jsErrors": []
+ },
+ {
+  "user": "RAMI.AZIZ",
+  "page": 60,
+  "title": "Communication register",
+  "ok": true,
+  "probs": [],
+  "jsErrors": []
+ },
+ {
+  "user": "RAMI.AZIZ",
+  "page": 61,
+  "title": "Response SLA",
+  "ok": true,
+  "probs": [],
+  "jsErrors": []
+ },
+ {
+  "user": "RAMI.AZIZ",
+  "page": 62,
+  "title": "SLA by department",
+  "ok": true,
+  "probs": [],
+  "jsErrors": []
+ },
+ {
+  "user": "RAMI.AZIZ",
+  "page": 70,
+  "title": "access denied check",
+  "ok": true,
+  "probs": []
+ },
+ {
+  "user": "RAMI.AZIZ",
+  "page": 72,
+  "title": "access denied check",
+  "ok": true,
+  "probs": []
+ },
+ {
+  "user": "RAMI.AZIZ",
+  "page": 74,
+  "title": "access denied check",
+  "ok": true,
+  "probs": []
+ },
+ {
+  "user": "RAMI.AZIZ",
+  "page": 78,
+  "title": "access denied check",
+  "ok": true,
+  "probs": []
+ },
+ {
+  "user": "RAMI.AZIZ",
+  "page": 79,
+  "title": "access denied check",
+  "ok": true,
+  "probs": []
+ },
+ {
+  "user": "MAYA.SAID",
+  "page": 1,
+  "title": "Dashboard",
+  "ok": true,
+  "probs": [],
+  "jsErrors": []
+ },
+ {
+  "user": "MAYA.SAID",
+  "page": 2,
+  "title": "Mailbox",
+  "ok": true,
+  "probs": [],
+  "jsErrors": []
+ },
+ {
+  "user": "MAYA.SAID",
+  "page": 4,
+  "title": "Compose",
+  "ok": true,
+  "probs": [],
+  "jsErrors": []
+ },
+ {
+  "user": "MAYA.SAID",
+  "page": 10,
+  "title": "Projects",
+  "ok": true,
+  "probs": [],
+  "jsErrors": []
+ },
+ {
+  "user": "MAYA.SAID",
+  "page": 15,
+  "title": "Operations",
+  "ok": true,
+  "probs": [],
+  "jsErrors": []
+ },
+ {
+  "user": "MAYA.SAID",
+  "page": 20,
+  "title": "Tasks",
+  "ok": true,
+  "probs": [],
+  "jsErrors": []
+ },
+ {
+  "user": "MAYA.SAID",
+  "page": 30,
+  "title": "Approvals",
+  "ok": true,
+  "probs": [],
+  "jsErrors": []
+ },
+ {
+  "user": "MAYA.SAID",
+  "page": 60,
+  "title": "Communication register",
+  "ok": true,
+  "probs": [],
+  "jsErrors": []
+ },
+ {
+  "user": "MAYA.SAID",
+  "page": 61,
+  "title": "Response SLA",
+  "ok": true,
+  "probs": [],
+  "jsErrors": []
+ },
+ {
+  "user": "MAYA.SAID",
+  "page": 62,
+  "title": "SLA by department",
+  "ok": true,
+  "probs": [],
+  "jsErrors": []
+ },
+ {
+  "user": "MAYA.SAID",
+  "page": 40,
+  "title": "access denied check",
+  "ok": true,
+  "probs": []
+ },
+ {
+  "user": "MAYA.SAID",
+  "page": 41,
+  "title": "access denied check",
+  "ok": true,
+  "probs": []
+ },
+ {
+  "user": "MAYA.SAID",
+  "page": 42,
+  "title": "access denied check",
+  "ok": true,
+  "probs": []
+ },
+ {
+  "user": "MAYA.SAID",
+  "page": 43,
+  "title": "access denied check",
+  "ok": true,
+  "probs": []
+ },
+ {
+  "user": "MAYA.SAID",
+  "page": 50,
+  "title": "access denied check",
+  "ok": true,
+  "probs": []
+ },
+ {
+  "user": "MAYA.SAID",
+  "page": 70,
+  "title": "access denied check",
+  "ok": true,
+  "probs": []
+ },
+ {
+  "user": "MAYA.SAID",
+  "page": 74,
+  "title": "access denied check",
+  "ok": true,
+  "probs": []
+ },
+ {
+  "user": "EMH_ADMIN",
+  "page": 70,
+  "title": "Employees",
+  "ok": true,
+  "probs": [],
+  "jsErrors": []
+ },
+ {
+  "user": "EMH_ADMIN",
+  "page": 72,
+  "title": "Departments",
+  "ok": true,
+  "probs": [],
+  "jsErrors": []
+ },
+ {
+  "user": "EMH_ADMIN",
+  "page": 74,
+  "title": "Settings",
+  "ok": true,
+  "probs": [],
+  "jsErrors": []
+ },
+ {
+  "user": "EMH_ADMIN",
+  "page": 76,
+  "title": "Projects (maintain)",
+  "ok": true,
+  "probs": [],
+  "jsErrors": []
+ },
+ {
+  "user": "EMH_ADMIN",
+  "page": 78,
+  "title": "Administration - roles",
+  "ok": true,
+  "probs": [],
+  "jsErrors": []
+ },
+ {
+  "user": "EMH_ADMIN",
+  "page": 79,
+  "title": "Administration - scheduled jobs",
+  "ok": true,
+  "probs": [],
+  "jsErrors": []
+ }
+]
