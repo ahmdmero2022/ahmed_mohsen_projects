@@ -1,0 +1,65 @@
+[
+ {
+  "name": "AR-01 sign-in page switches to Arabic, right to left",
+  "ok": true,
+  "detail": "{\"dir\":\"rtl\",\"lang\":\"ar\",\"dark\":false,\"keys\":[]}"
+ },
+ {
+  "name": "AR-02 Arabic is kept after sign-in (dashboard)",
+  "ok": true,
+  "detail": "{\"dir\":\"rtl\",\"lang\":\"ar\",\"dark\":false,\"keys\":[]}"
+ },
+ {
+  "name": "AR-03 no untranslated message keys on the dashboard",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "AR-04 mailbox folders, filters and chips in Arabic",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "AR-05 no untranslated message keys on the mailbox",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "AR-06 compose page labels and buttons in Arabic",
+  "ok": true
+ },
+ {
+  "name": "AR-07 interactive report toolbar, headings and status chips in Arabic",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "AR-08 eleven more pages have no untranslated keys",
+  "ok": true
+ },
+ {
+  "name": "DK-01 theme switch turns the dark theme on",
+  "ok": true,
+  "detail": "rgb(14, 20, 38)"
+ },
+ {
+  "name": "DK-02 language and theme are remembered at the next sign-in",
+  "ok": true,
+  "detail": "{\"dir\":\"rtl\",\"lang\":\"ar\",\"dark\":true,\"keys\":[]}"
+ },
+ {
+  "name": "AR-09 English link returns to left to right",
+  "ok": true,
+  "detail": "{\"dir\":\"ltr\",\"lang\":\"en\",\"dark\":true,\"keys\":[]}"
+ },
+ {
+  "name": "DK-03 light theme switch",
+  "ok": true,
+  "detail": "{\"dir\":\"ltr\",\"lang\":\"en\",\"dark\":false,\"keys\":[]}"
+ },
+ {
+  "name": "AR-10 no JavaScript errors",
+  "ok": true,
+  "detail": ""
+ }
+]

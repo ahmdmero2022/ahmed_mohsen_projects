@@ -1,0 +1,532 @@
+/* ==========================================================================
+   Enterprise Mail & Governance Hub - theme layer for APEX 24.1 Universal Theme
+   Upload to Shared Components > Static Application Files (with fonts/ folder)
+   and reference as  #APP_FILES#emh-theme#MIN#.css  in
+   Shared Components > User Interface Attributes > CSS > File URLs.
+   Components prefixed .emh-  are used by the custom report templates /
+   HTML Expressions; .t-  overrides adjust Universal Theme itself.
+   ========================================================================== */
+
+/* ---------- Fonts (bundled, OFL - no external CDN needed) ---------- */
+@font-face { font-family: "Plex"; font-weight: 400; font-display: swap; src: url("fonts/ibm-plex-sans-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Plex"; font-weight: 500; font-display: swap; src: url("fonts/ibm-plex-sans-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "Plex"; font-weight: 600; font-display: swap; src: url("fonts/ibm-plex-sans-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Plex Condensed"; font-weight: 500; font-display: swap; src: url("fonts/ibm-plex-sans-condensed-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "Plex Condensed"; font-weight: 600; font-display: swap; src: url("fonts/ibm-plex-sans-condensed-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Plex Arabic"; font-weight: 400; font-display: swap; src: url("fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2") format("woff2"); unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC; }
+@font-face { font-family: "Plex Arabic"; font-weight: 500; font-display: swap; src: url("fonts/ibm-plex-sans-arabic-arabic-500-normal.woff2") format("woff2"); unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC; }
+@font-face { font-family: "Plex Arabic"; font-weight: 600; font-display: swap; src: url("fonts/ibm-plex-sans-arabic-arabic-600-normal.woff2") format("woff2"); unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC; }
+@font-face { font-family: "Plex Condensed"; font-weight: 700; font-display: swap; src: url("fonts/ibm-plex-sans-condensed-latin-700-normal.woff2") format("woff2"); }
+
+/* ---------- Tokens ---------- */
+:root {
+  --emh-ink:        #1c2733;
+  --emh-ink-2:      #4a5866;
+  --emh-ink-3:      #7a8794;
+  --emh-paper:      #f3f5fa;
+  --emh-surface:    #ffffff;
+  --emh-line:       #dbe1ec;
+  --emh-line-2:     #e9edf5;
+  --emh-royal:      #24439c;   /* royal blue - primary         */
+  --emh-royal-2:    #2f56c4;   /* hover                        */
+  --emh-royal-soft: #e7ecf9;
+  --emh-royal-deep: #172a63;   /* navigation                   */
+  --emh-gold:       #c9a227;   /* gold accent - fills, rules   */
+  --emh-gold-ink:   #8c6a0b;   /* gold as text on white        */
+  --emh-gold-soft:  #f8f0d6;
+  --emh-danger:     #b3362f;
+  --emh-danger-soft:#f7e4e2;
+  --emh-royal-ink:  #24439c;   /* royal as text                */
+  --emh-on-royal-2: #c9d6f5;   /* secondary text on royal      */
+  --emh-hover:      #f8f9fc;   /* row and tile hover, table head */
+  --emh-hover-2:    #f5f7fc;
+  --emh-board:      #e8ecf4;   /* task board columns           */
+  --emh-warn-ink:   #6f4f12;
+  --emh-danger-ink: #7d2520;
+  --emh-conf-ink:   #7a4d0f;
+  --emh-toast-bg:   #1c2733;
+  --emh-toast-warn-bg: #6f4f12;
+  --emh-chip-public-bg:       #e6f2ea;
+  --emh-chip-internal-bg:     #e5edf6;
+  --emh-chip-confidential-bg: #f8ecd8;
+  color-scheme: light;
+
+  --emh-cls-public:       #3f8f5a;
+  --emh-cls-internal:     #3a6ea5;
+  --emh-cls-confidential: #c27c1a;
+  --emh-cls-restricted:   #b3362f;
+  /* chart palette: each theme has its own values, tuned for contrast on its background.
+     APEX charts read these through emh.chartOptions (emh-app.js); the prototype uses them directly. */
+  --emh-chart-1:    #24439c;   /* main series: all mail, answered on time, bars */
+  --emh-chart-1-fill: rgba(36, 67, 156, .14);
+  --emh-chart-2:    #b58f17;   /* second series: high priority, answered late   */
+  --emh-chart-2-fill: rgba(201, 162, 39, .22);
+  --emh-chart-3:    #b3362f;   /* overdue, breached                              */
+  --emh-chart-4:    #b9c6ec;   /* open, within deadline                          */
+
+  --emh-font:       "Plex", "Plex Arabic", "IBM Plex Sans", "IBM Plex Sans Arabic", "Segoe UI", Tahoma, system-ui, sans-serif;
+  --emh-font-cond:  "Plex Condensed", "Plex Arabic", "IBM Plex Sans Condensed", "Arial Narrow", Tahoma, sans-serif;
+
+  --emh-r-sm: 4px;
+  --emh-r-md: 8px;
+  --emh-shadow-pop: 0 12px 32px -12px rgba(28, 39, 51, .35);
+
+  /* Universal Theme variables */
+  --ut-body-background-color: var(--emh-paper);
+  --ut-body-text-color: var(--emh-ink);
+  --ut-palette-primary: var(--emh-royal);
+  --ut-palette-primary-contrast: #fff;
+  --ut-header-background-color: var(--emh-royal);
+  --ut-header-text-color: #fff;
+  --ut-nav-background-color: var(--emh-royal-deep, #172a63);
+  --ut-region-border-radius: var(--emh-r-md);
+  --a-base-font-family: var(--emh-font);
+}
+
+/* ---------- Universal Theme overrides ---------- */
+body, .t-Body { font-family: var(--emh-font); color: var(--emh-ink); background: var(--emh-paper); font-feature-settings: "tnum" 1; }
+.t-Header-logo-link { font-family: var(--emh-font-cond); font-weight: 600; letter-spacing: .01em; }
+.t-Region, .t-IRR-region { border-color: var(--emh-line); box-shadow: none; }
+.t-Region-title, .t-Card-title, .t-BreadcrumbRegion-titleText { font-family: var(--emh-font-cond); font-weight: 600; }
+.t-Button--hot { background-color: var(--emh-royal); }
+.t-Button--hot:hover { background-color: var(--emh-royal-2); }
+.a-IRR-table td.a-IRR-highlight-overdue { color: var(--emh-danger); font-weight: 600; }
+
+/* ---------- Primitives ---------- */
+.emh-h1 { font-family: var(--emh-font-cond); font-weight: 600; font-size: 1.75rem; line-height: 1.15; margin: 0; letter-spacing: -.005em; }
+.emh-h2 { font-family: var(--emh-font-cond); font-weight: 600; font-size: 1.15rem; line-height: 1.25; margin: 0; }
+.emh-muted { color: var(--emh-ink-3); }
+.emh-num { font-variant-numeric: tabular-nums; }
+.emh-ref { font-family: var(--emh-font-cond); font-weight: 600; letter-spacing: .02em; color: var(--emh-royal-ink); white-space: nowrap; }
+
+.emh-btn {
+  display: inline-flex; align-items: center; gap: .45rem; height: 2.25rem; padding: 0 .9rem;
+  border: 1px solid var(--emh-line); border-radius: var(--emh-r-sm); background: var(--emh-surface);
+  color: var(--emh-ink); font: 500 .875rem var(--emh-font); cursor: pointer; text-decoration: none;
+}
+.emh-btn:hover { border-color: var(--emh-ink-3); }
+.emh-btn:focus-visible, .emh-input:focus-visible, .emh-mail-row:focus-visible, a:focus-visible, button:focus-visible {
+  outline: 2px solid var(--emh-gold); outline-offset: 2px;
+}
+.emh-btn--primary { background: var(--emh-royal); border-color: var(--emh-royal); color: #fff; }
+.emh-btn--primary:hover { background: var(--emh-royal-2); border-color: var(--emh-royal-2); }
+.emh-btn--danger { color: var(--emh-danger); }
+.emh-btn--quiet { border-color: transparent; background: transparent; }
+.emh-btn[disabled] { opacity: .45; cursor: not-allowed; }
+
+/* chips: classification, priority, status */
+.emh-chip {
+  display: inline-flex; align-items: center; gap: .3rem; height: 1.35rem; padding: 0 .5rem;
+  border-radius: 999px; font-size: .75rem; font-weight: 500; white-space: nowrap;
+  background: var(--emh-line-2); color: var(--emh-ink-2);
+}
+.emh-chip::before { content: ""; width: .45rem; height: .45rem; border-radius: 50%; background: currentColor; opacity: .9; }
+.emh-chip--plain::before { display: none; }
+.emh-chip--PUBLIC       { color: var(--emh-cls-public);       background: var(--emh-chip-public-bg); }
+.emh-chip--INTERNAL     { color: var(--emh-cls-internal);     background: var(--emh-chip-internal-bg); }
+.emh-chip--CONFIDENTIAL { color: var(--emh-cls-confidential); background: var(--emh-chip-confidential-bg); }
+.emh-chip--RESTRICTED   { color: var(--emh-cls-restricted);   background: var(--emh-danger-soft); }
+.emh-chip--URGENT, .emh-chip--OVERDUE, .emh-chip--BLOCKED, .emh-chip--REJECTED, .emh-chip--RED, .emh-chip--CRITICAL
+                        { color: var(--emh-danger); background: var(--emh-danger-soft); }
+.emh-chip--HIGH, .emh-chip--PENDING, .emh-chip--PENDING_APPROVAL, .emh-chip--AMBER, .emh-chip--OPEN_REVIEW
+                        { color: var(--emh-gold-ink); background: var(--emh-gold-soft); }
+.emh-chip--RESPONDED, .emh-chip--ACKNOWLEDGED, .emh-chip--SENT, .emh-chip--GREEN, .emh-chip--DONE, .emh-chip--APPROVED, .emh-chip--MET
+                        { color: var(--emh-royal-ink); background: var(--emh-royal-soft); }
+.emh-chip--GREEN          { color: var(--emh-cls-public); background: var(--emh-chip-public-bg); }
+
+/* ---------- Page header ---------- */
+.emh-pagehead { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; margin: 0 0 1.25rem; flex-wrap: wrap; }
+.emh-pagehead p { margin: .35rem 0 0; color: var(--emh-ink-2); max-width: 62ch; }
+
+/* ---------- Panels (light-weight region) ---------- */
+.emh-panel { background: var(--emh-surface); border: 1px solid var(--emh-line); border-radius: var(--emh-r-md); }
+.emh-panel__head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .85rem 1rem; border-bottom: 1px solid var(--emh-line-2); }
+.emh-panel__body { padding: 1rem; }
+.emh-panel__body--flush { padding: 0; }
+
+/* ---------- Status strip (dashboard KPIs - one strip, not a card kit) ---------- */
+.emh-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); background: var(--emh-surface); border: 1px solid var(--emh-line); border-radius: var(--emh-r-md); }
+.emh-strip__item { padding: 1rem 1.15rem; border-inline-start: 1px solid var(--emh-line-2); text-decoration: none; color: inherit; display: block; }
+.emh-strip__item:first-child { border-inline-start: 0; }
+.emh-strip__item:hover { background: var(--emh-hover); }
+.emh-strip__value { font-family: var(--emh-font-cond); font-weight: 600; font-size: 2rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.emh-strip__label { margin-top: .4rem; font-size: .82rem; color: var(--emh-ink-2); }
+.emh-strip__item--alert .emh-strip__value { color: var(--emh-danger); }
+.emh-strip__item--wait  .emh-strip__value { color: var(--emh-gold-ink); }
+.emh-strip__item--lead  { background: var(--emh-royal); color: #fff; border-start-start-radius: var(--emh-r-md); border-end-start-radius: var(--emh-r-md); }
+.emh-strip__item--lead:hover { background: var(--emh-royal-2); }
+.emh-strip__item--lead .emh-strip__label { color: var(--emh-on-royal-2); }
+
+/* ---------- Mail list (Content Row report template) ---------- */
+.emh-mail-list { list-style: none; margin: 0; padding: 0; }
+.emh-mail-row {
+  position: relative; display: grid; grid-template-columns: 1fr auto; gap: .2rem .75rem;
+  padding: .8rem 1rem .8rem 1.25rem; border-bottom: 1px solid var(--emh-line-2); cursor: pointer; background: var(--emh-surface);
+}
+/* The folder tab: classification colour on the leading edge */
+.emh-mail-row::before { content: ""; position: absolute; inset-inline-start: 0; top: 0; bottom: 0; width: 4px; background: var(--emh-cls-internal); }
+.emh-mail-row[data-class="PUBLIC"]::before       { background: var(--emh-cls-public); }
+.emh-mail-row[data-class="CONFIDENTIAL"]::before { background: var(--emh-cls-confidential); width: 6px; }
+.emh-mail-row[data-class="RESTRICTED"]::before   { background: var(--emh-cls-restricted); width: 8px; }
+.emh-mail-row:hover { background: var(--emh-hover-2); }
+.emh-mail-row.is-selected { background: var(--emh-royal-soft); }
+.emh-mail-row__from { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.emh-mail-row__time { font-size: .78rem; color: var(--emh-ink-3); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.emh-mail-row__subject { grid-column: 1 / -1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--emh-ink); }
+.emh-mail-row__snippet { grid-column: 1 / -1; font-size: .82rem; color: var(--emh-ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.emh-mail-row__meta { grid-column: 1 / -1; display: flex; gap: .35rem; flex-wrap: wrap; margin-top: .2rem; }
+.emh-mail-row.is-unread .emh-mail-row__from, .emh-mail-row.is-unread .emh-mail-row__subject { font-weight: 600; }
+.emh-mail-row.is-unread .emh-mail-row__from::before { content: ""; display: inline-block; width: .5rem; height: .5rem; border-radius: 50%; background: var(--emh-royal); margin-inline-end: .45rem; vertical-align: .08em; }
+.emh-ctx { font-size: .75rem; color: var(--emh-royal-ink); background: var(--emh-royal-soft); border-radius: var(--emh-r-sm); padding: .05rem .4rem; font-weight: 500; }
+.emh-flag { color: var(--emh-gold-ink); }
+
+/* ---------- Reading pane ---------- */
+.emh-reading { background: var(--emh-surface); border: 1px solid var(--emh-line); border-radius: var(--emh-r-md); min-height: 100%; }
+.emh-reading__head { padding: 1.25rem 1.5rem 1rem; border-bottom: 1px solid var(--emh-line-2); }
+.emh-reading__subject { font-family: var(--emh-font-cond); font-weight: 600; font-size: 1.45rem; line-height: 1.2; margin: .6rem 0 .75rem; max-width: 60ch; }
+.emh-reading__people { display: grid; grid-template-columns: auto 1fr; gap: .2rem .75rem; font-size: .85rem; }
+.emh-reading__people dt { color: var(--emh-ink-3); }
+.emh-reading__people dd { margin: 0; }
+.emh-reading__body { padding: 1.25rem 1.5rem; line-height: 1.6; max-width: 72ch; }
+.emh-reading__actions { display: flex; gap: .4rem; flex-wrap: wrap; padding: .75rem 1.5rem; border-bottom: 1px solid var(--emh-line-2); background: var(--emh-hover); }
+
+/* The registry stamp - the one bold element of the identity */
+.emh-stamp {
+  display: inline-flex; flex-direction: column; align-items: flex-start; padding: .35rem .7rem .35rem .65rem;
+  border: 2px solid var(--emh-royal); border-radius: var(--emh-r-sm); color: var(--emh-royal-ink);
+  font-family: var(--emh-font-cond); line-height: 1.1; transform: rotate(-1.2deg);
+}
+.emh-stamp__ref { font-weight: 700; font-size: 1.05rem; letter-spacing: .04em; }
+.emh-stamp__meta { font-weight: 500; font-size: .72rem; opacity: .85; }
+.emh-stamp[data-class="CONFIDENTIAL"] { border-color: var(--emh-cls-confidential); color: var(--emh-cls-confidential); }
+.emh-stamp[data-class="RESTRICTED"]   { border-color: var(--emh-cls-restricted);   color: var(--emh-cls-restricted); border-style: double; border-width: 4px; }
+
+.emh-banner { display: flex; gap: .6rem; align-items: flex-start; padding: .7rem 1rem; border-radius: var(--emh-r-sm); font-size: .875rem; margin: .75rem 1.5rem 0; }
+.emh-banner--warn   { background: var(--emh-gold-soft); color: var(--emh-warn-ink); }
+.emh-banner--danger { background: var(--emh-danger-soft); color: var(--emh-danger-ink); }
+.emh-banner--info   { background: var(--emh-royal-soft); color: var(--emh-royal-ink); }
+
+/* Thread timeline */
+.emh-thread { list-style: none; margin: 0; padding: 0 1.5rem 1.25rem; }
+.emh-thread li { position: relative; padding-block: .5rem; padding-inline: 1.2rem 0; border-inline-start: 2px solid var(--emh-line); font-size: .85rem; }
+.emh-thread li::before { content: ""; position: absolute; inset-inline-start: -6px; top: .85rem; width: 10px; height: 10px; border-radius: 50%; background: var(--emh-surface); border: 2px solid var(--emh-royal); }
+.emh-thread li.is-current::before { background: var(--emh-royal); }
+
+/* ---------- Faceted navigation ---------- */
+.emh-facets { display: flex; flex-direction: column; gap: 1.25rem; }
+.emh-facet h3 { font-size: .8rem; font-weight: 600; color: var(--emh-ink-2); margin: 0 0 .45rem; }
+.emh-facet a, .emh-facet label { display: flex; justify-content: space-between; align-items: center; gap: .5rem; padding: .32rem .55rem; border-radius: var(--emh-r-sm); color: var(--emh-ink); text-decoration: none; font-size: .875rem; cursor: pointer; }
+.emh-facet a:hover, .emh-facet label:hover { background: var(--emh-line-2); }
+.emh-facet a.is-active { background: var(--emh-royal); color: #fff; }
+.emh-facet .emh-count { font-size: .75rem; color: var(--emh-ink-3); font-variant-numeric: tabular-nums; }
+.emh-facet a.is-active .emh-count { color: var(--emh-on-royal-2); }
+
+/* ---------- Tables (classic report template) ---------- */
+.emh-table { width: 100%; border-collapse: collapse; font-size: .875rem; }
+.emh-table th { text-align: start; font-weight: 600; color: var(--emh-ink-2); font-size: .78rem; padding: .6rem .75rem; border-bottom: 1px solid var(--emh-line); background: var(--emh-hover); position: sticky; top: 0; }
+.emh-table td { padding: .6rem .75rem; border-bottom: 1px solid var(--emh-line-2); vertical-align: top; }
+.emh-table tr:hover td { background: var(--emh-hover); }
+.emh-table .is-num { text-align: end; font-variant-numeric: tabular-nums; }
+
+/* ---------- Project/operation tiles ---------- */
+.emh-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 1rem; }
+.emh-tile { background: var(--emh-surface); border: 1px solid var(--emh-line); border-radius: var(--emh-r-md); padding: 1rem 1.1rem; display: flex; flex-direction: column; gap: .6rem; cursor: pointer; text-decoration: none; color: inherit; }
+.emh-tile:hover { border-color: var(--emh-royal); }
+.emh-tile__code { font-family: var(--emh-font-cond); font-weight: 600; color: var(--emh-ink-3); font-size: .85rem; }
+.emh-tile__title { font-weight: 600; font-size: 1.02rem; line-height: 1.3; }
+.emh-tile__facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; padding-top: .6rem; border-top: 1px solid var(--emh-line-2); }
+.emh-tile__facts b { display: block; font-family: var(--emh-font-cond); font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+.emh-tile__facts span { font-size: .75rem; color: var(--emh-ink-3); }
+.emh-progress { height: 6px; background: var(--emh-line-2); border-radius: 3px; overflow: hidden; }
+.emh-progress > i { display: block; height: 100%; background: var(--emh-royal); }
+
+/* ---------- Task board ---------- */
+.emh-board { display: grid; grid-template-columns: repeat(4, minmax(220px, 1fr)); gap: 1rem; align-items: start; }
+.emh-board__col { background: var(--emh-board); border-radius: var(--emh-r-md); padding: .6rem; }
+.emh-board__col h3 { font-size: .85rem; margin: .2rem .3rem .6rem; display: flex; justify-content: space-between; }
+.emh-task { background: var(--emh-surface); border: 1px solid var(--emh-line); border-radius: var(--emh-r-sm); padding: .65rem .7rem; margin-bottom: .5rem; font-size: .85rem; }
+.emh-task.is-overdue { border-inline-start: 3px solid var(--emh-danger); }
+.emh-task__title { font-weight: 500; margin-bottom: .35rem; }
+.emh-task__meta { display: flex; justify-content: space-between; color: var(--emh-ink-3); font-size: .75rem; gap: .5rem; }
+
+/* ---------- Forms ---------- */
+.emh-field { display: flex; flex-direction: column; gap: .3rem; }
+.emh-field label { font-size: .8rem; font-weight: 500; color: var(--emh-ink-2); }
+.emh-input, .emh-select, .emh-textarea { font: 400 .9rem var(--emh-font); color: var(--emh-ink); padding: .5rem .65rem; border: 1px solid var(--emh-line); border-radius: var(--emh-r-sm); background: var(--emh-surface); width: 100%; box-sizing: border-box; }
+.emh-textarea { min-height: 200px; line-height: 1.55; resize: vertical; }
+.emh-help { font-size: .76rem; color: var(--emh-ink-3); }
+
+/* ---------- Charts (SVG containers) ---------- */
+.emh-chart { width: 100%; height: auto; display: block; }
+.emh-legend { display: flex; flex-wrap: wrap; gap: .4rem 1rem; font-size: .8rem; color: var(--emh-ink-2); }
+.emh-legend i { display: inline-block; width: .7rem; height: .7rem; border-radius: 2px; margin-inline-end: .35rem; vertical-align: -.05em; }
+
+/* ---------- Toast ---------- */
+.emh-toast { position: fixed; inset-inline-end: 1.25rem; bottom: 1.25rem; background: var(--emh-toast-bg); color: #fff; padding: .75rem 1rem; border-radius: var(--emh-r-sm); box-shadow: var(--emh-shadow-pop); font-size: .875rem; max-width: 380px; z-index: 1000; animation: emh-toast-in .18s ease-out; }
+.emh-toast--danger { background: var(--emh-danger); }
+.emh-toast--warn { background: var(--emh-toast-warn-bg); }
+@keyframes emh-toast-in { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .emh-stamp { transform: none; }
+}
+@media (max-width: 900px) {
+  .emh-board { grid-template-columns: 1fr; }
+  .emh-strip__item { border-inline-start: 0; border-top: 1px solid var(--emh-line-2); }
+  .emh-strip__item--lead { border-radius: var(--emh-r-md) var(--emh-r-md) 0 0; }
+}
+
+/* ---------- APEX application components (generated pages) ---------- */
+.emh-greeting { font: 600 1.6rem/1.2 var(--emh-font); margin: .25rem 0 1rem; letter-spacing: -.01em; }
+.emh-compose-btn { margin: .75rem; width: calc(100% - 1.5rem); }
+.emh-folders { list-style: none; margin: 0 0 .5rem; padding: 0 .5rem; }
+.emh-folder a { display: flex; align-items: center; gap: .6rem; padding: .5rem .65rem; border-radius: var(--emh-r-sm); color: var(--emh-ink-2); text-decoration: none; font-size: .9rem; }
+.emh-folder a:hover { background: var(--emh-line-2); color: var(--emh-ink); }
+.emh-folder .fa { width: 1rem; text-align: center; color: var(--emh-ink-3); }
+.emh-folder__label { flex: 1; }
+.emh-folder__count { font: 600 .75rem var(--emh-font-cond); background: var(--emh-line-2); color: var(--emh-ink-2); border-radius: 999px; padding: .1rem .5rem; font-variant-numeric: tabular-nums; }
+.emh-folder.is-current a { background: var(--emh-royal-soft); color: var(--emh-royal-ink); font-weight: 600; }
+.emh-folder.is-current .fa { color: var(--emh-royal-ink); }
+.emh-folder.is-current .emh-folder__count { background: var(--emh-royal); color: #fff; }
+.emh-mail-row { cursor: pointer; padding: .75rem 1rem .75rem 1.25rem; border-bottom: 1px solid var(--emh-line-2); }
+.emh-mail-list__pager { padding: .5rem 1rem; text-align: end; font-size: .82rem; }
+#messages .t-Region-body, #outbox .t-Region-body { max-height: calc(100vh - 7rem); overflow-y: auto; }
+.emh-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .5rem; min-height: 50vh; color: var(--emh-ink-3); text-align: center; }
+.emh-empty .fa { font-size: 2.5rem; color: var(--emh-line); }
+.emh-empty b { color: var(--emh-ink-2); font-weight: 600; }
+.emh-reading { padding: 1.25rem 1.5rem; }
+.t-Region .emh-reading { border: 0; border-radius: 0; }
+.emh-reading--page .emh-reading__body { max-width: 70ch; }
+.emh-progress > span { display: block; height: 100%; background: var(--emh-royal); }
+.emh-hero { padding: .25rem 0 1rem; }
+.emh-hero h1 { font: 600 1.5rem/1.25 var(--emh-font); margin: .15rem 0 .35rem; }
+.emh-hero p { color: var(--emh-ink-2); margin: 0; display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; }
+.emh-hero__code { font: 600 .9rem var(--emh-font-cond); color: var(--emh-ink-3); }
+.emh-tile__kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; margin: .75rem 0 0; padding-top: .6rem; border-top: 1px solid var(--emh-line-2); }
+.emh-tile__kpis dt { font-size: .72rem; color: var(--emh-ink-3); }
+.emh-tile__kpis:has(> div:nth-child(3):last-child) { grid-template-columns: repeat(3, 1fr); }
+.emh-tile__sla { margin: .6rem 0 0; font-size: .75rem; color: var(--emh-ink-3); }
+.emh-tile__kpis dd { margin: 0; font: 600 1.15rem var(--emh-font-cond); font-variant-numeric: tabular-nums; }
+.a-CardView-body .emh-tile__facts { display: flex; flex-wrap: wrap; gap: .35rem 1rem; border: 0; padding: 0 0 .6rem; font-size: .82rem; color: var(--emh-ink-2); }
+.a-CardView-body .emh-progress { margin-top: .25rem; }
+.emh-card-badge { font: 600 .72rem var(--emh-font-cond); letter-spacing: .02em; }
+.a-CardView-badge.emh-card-badge { border-radius: 999px; }
+.emh-policy-hint:empty { display: none; }
+.emh-login .t-Login-region { border-radius: var(--emh-r-md); border-top: 4px solid var(--emh-royal); }
+.a-CardView-item { border-radius: var(--emh-r-md); }
+.a-CardView-item:hover { border-color: var(--emh-royal); }
+
+/* ---------- Classification banner (global page) and notifications (page 5) ---------- */
+.emh-class-banner { display: flex; align-items: center; gap: .6rem; padding: .55rem 1rem; border-radius: var(--emh-r-sm); font-size: .875rem; margin-bottom: .25rem; }
+.emh-class-banner b { font-weight: 600; }
+.emh-class-banner--CONFIDENTIAL { background: var(--emh-chip-confidential-bg); color: var(--emh-conf-ink); border-inline-start: 4px solid var(--emh-cls-confidential); }
+.emh-class-banner--RESTRICTED   { background: var(--emh-danger); color: #fff; }
+.emh-notifs { list-style: none; margin: 0; padding: 0; }
+.emh-notif a { display: flex; gap: .75rem; align-items: flex-start; padding: .7rem 1rem; border-bottom: 1px solid var(--emh-line-2); color: var(--emh-ink-2); text-decoration: none; }
+.emh-notif a:hover { background: var(--emh-hover-2); }
+.emh-notif__icon { width: 1.9rem; height: 1.9rem; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--emh-line-2); color: var(--emh-ink-3); }
+.emh-notif__text { display: flex; flex-direction: column; gap: .15rem; min-width: 0; }
+.emh-notif__title { color: var(--emh-ink); line-height: 1.35; }
+.emh-notif__meta { font-size: .76rem; color: var(--emh-ink-3); }
+.emh-notif.is-unread .emh-notif__title { font-weight: 600; }
+.emh-notif.is-unread .emh-notif__icon { background: var(--emh-royal-soft); color: var(--emh-royal-ink); }
+.emh-notif.is-unread a { box-shadow: inset 3px 0 0 var(--emh-royal); }
+.emh-empty--small { min-height: 12rem; }
+.t-NavigationBar-item.emh-nav-notif .t-Button-badge { background: var(--emh-gold); color: var(--emh-royal-deep); }
+
+/* Dashboard scope toggle (page 1, P1_SCOPE) */
+.emh-scope { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .25rem 1.25rem; margin: 1.25rem 0 .75rem; }
+.emh-scope > * { order: 2; }
+.emh-scope .t-Form-fieldContainer { order: 1; padding: 0; }
+.emh-scope__note { margin: 0 0 .45rem; font-size: .85rem; color: var(--emh-ink-2); }
+.emh-scope .t-Form-label { font-size: .8rem; color: var(--emh-ink-2); }
+.emh-scope .apex-item-grid.radio_group label { padding: .4rem 1rem; font-weight: 500; background: var(--emh-surface);
+  border: 1px solid var(--emh-line); color: var(--emh-ink); box-shadow: none; }
+.emh-scope .apex-item-grid.radio_group input:checked + label { background: var(--emh-royal); border-color: var(--emh-royal); color: #fff; }
+.emh-scope .apex-item-grid.radio_group input:focus-visible + label { outline: 2px solid var(--emh-gold); outline-offset: 2px; }
+
+/* Royal blue and gold accents */
+.t-Header { border-bottom: 3px solid var(--emh-gold); }
+.t-Header-logo, .t-Header-logo-link { color: #fff; }
+.t-TreeNav .a-TreeView-node--topLevel.is-current--top > .a-TreeView-content { box-shadow: inset 3px 0 0 var(--emh-gold); }
+.t-Timeline-type.is-new, .t-Timeline-item.is-new .t-Timeline-type { background-color: var(--emh-royal); color: #fff; }
+.t-Login-logo { border-radius: 22%; }
+.emh-login .t-Login-body { display: flex; flex-direction: column; }
+.emh-login__hint { order: -1; margin: -.5rem 0 1.25rem; text-align: center; font-size: .9rem; color: var(--emh-ink-2); }
+
+/* ---- attachments: the main document, additional files, the viewer and signatures ------------
+   The main document is the paper the message is about, so it gets a card with a gold edge (the
+   colour of official marks in EMH); additional files are a quiet list under it. */
+.emh-maindoc {
+  display: flex; align-items: center; gap: 1rem; padding: 1rem 1.125rem; margin-bottom: 1rem;
+  background: var(--emh-surface); border: 1px solid var(--emh-line); border-inline-start: 4px solid var(--emh-gold);
+  border-radius: var(--emh-r-md);
+}
+.emh-maindoc__icon {
+  flex: none; display: grid; place-items: center; width: 3rem; height: 3.5rem; font-size: 1.5rem;
+  color: var(--emh-royal-ink); background: var(--emh-royal-soft); border-radius: var(--emh-r-sm);
+}
+.emh-maindoc__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .15rem; }
+.emh-maindoc__label { font-size: .75rem; font-weight: 600; color: var(--emh-gold-ink); }
+.emh-maindoc__name { font-size: 1.05rem; font-weight: 600; color: var(--emh-ink); overflow-wrap: anywhere; }
+.emh-maindoc__meta { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; font-size: .8rem; color: var(--emh-ink-3); }
+.emh-maindoc__actions { flex: none; display: flex; gap: .5rem; }
+@media (max-width: 640px) { .emh-maindoc { flex-wrap: wrap; } .emh-maindoc__actions { width: 100%; } }
+
+.emh-attlist__title { margin: .25rem 0 .5rem; font-size: .8rem; font-weight: 600; color: var(--emh-ink-2); }
+.emh-attlist__hint { margin: 0 0 .5rem; font-size: .8rem; color: var(--emh-ink-3); }
+.emh-attlist { list-style: none; margin: 0; padding: 0; }
+.emh-attlist__item {
+  display: flex; align-items: center; gap: .625rem; padding: .5rem .25rem; border-bottom: 1px solid var(--emh-line-2);
+}
+.emh-attlist__item:last-child { border-bottom: 0; }
+.emh-attlist__item > .fa { color: var(--emh-ink-3); width: 1.1rem; text-align: center; }
+.emh-attlist__item.is-main > .fa { color: var(--emh-gold-ink); }
+.emh-attlist__name { flex: 1; min-width: 0; overflow-wrap: anywhere; color: var(--emh-ink); }
+a.emh-attlist__name { color: var(--emh-royal-ink); font-weight: 500; }
+.emh-attlist__meta { font-size: .8rem; color: var(--emh-ink-3); white-space: nowrap; }
+.emh-attlist__dl, .emh-attlist__act { font-size: .8rem; color: var(--emh-royal-ink); white-space: nowrap; }
+.emh-attlist__dl { padding: .25rem .4rem; border-radius: var(--emh-r-sm); }
+.emh-attlist__dl:hover, .emh-attlist__act:hover { background: var(--emh-hover); text-decoration: none; }
+
+.emh-chip--doc { color: var(--emh-gold-ink); background: var(--emh-gold-soft); }
+.emh-chip--doc::before, .emh-chip--signed::before { display: none; }
+.emh-chip--signed { color: var(--emh-royal-ink); background: var(--emh-royal-soft); }
+
+/* signature state of a file: one word and an icon, never colour alone */
+.emh-sig { display: inline-flex; align-items: center; gap: .3rem; font-size: .75rem; font-weight: 600;
+  padding: .1rem .45rem; border-radius: 999px; white-space: nowrap; }
+.emh-sig--valid   { color: var(--emh-cls-public); background: var(--emh-chip-public-bg); }
+.emh-sig--changed { color: var(--emh-danger-ink); background: var(--emh-danger-soft); }
+
+/* signatures on a message */
+.emh-signatures { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+.emh-signature {
+  display: flex; align-items: flex-start; gap: .75rem; padding: .75rem .875rem;
+  border: 1px solid var(--emh-line); border-radius: var(--emh-r-md); background: var(--emh-surface);
+}
+.emh-signature__seal {
+  flex: none; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%;
+  font-size: 1.05rem; color: var(--emh-gold-ink); background: var(--emh-gold-soft); box-shadow: inset 0 0 0 2px var(--emh-gold);
+}
+.emh-signature--changed .emh-signature__seal, .emh-signature--tampered .emh-signature__seal {
+  color: var(--emh-danger-ink); background: var(--emh-danger-soft); box-shadow: inset 0 0 0 2px var(--emh-danger);
+}
+.emh-signature__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .1rem; }
+.emh-signature__who { font-weight: 600; color: var(--emh-ink); }
+.emh-signature__role, .emh-signature__when { font-size: .8rem; color: var(--emh-ink-2); }
+.emh-signature__detail { margin-top: .25rem; font-size: .8rem; color: var(--emh-danger-ink); }
+.emh-signature__status { flex: none; font-size: .8rem; font-weight: 600; color: var(--emh-cls-public); }
+.emh-signature--changed .emh-signature__status, .emh-signature--tampered .emh-signature__status { color: var(--emh-danger-ink); }
+.emh-signature--unverified .emh-signature__status { color: var(--emh-ink-3); }
+.emh-signatures__empty { margin: 0; color: var(--emh-ink-2); font-size: .9rem; }
+
+/* the viewer (page 6, a dialog) */
+.emh-viewer { display: flex; flex-direction: column; min-height: 100%; }
+.emh-viewer__head {
+  display: flex; align-items: center; gap: .875rem; flex-wrap: wrap; padding: .25rem 0 .875rem;
+  border-bottom: 1px solid var(--emh-line);
+}
+.emh-viewer__icon { font-size: 1.6rem; color: var(--emh-royal-ink); }
+.emh-viewer__title { flex: 1; min-width: 12rem; }
+.emh-viewer__name { margin: 0; font-size: 1.1rem; font-weight: 600; color: var(--emh-ink); overflow-wrap: anywhere; unicode-bidi: plaintext; }
+.emh-viewer__meta { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .2rem; font-size: .8rem; color: var(--emh-ink-3); }
+.emh-viewer__navs { display: flex; align-items: center; gap: .5rem; }
+.emh-viewer__nav { display: inline-flex; align-items: center; gap: .3rem; padding: .35rem .6rem; font-size: .85rem;
+  border-radius: var(--emh-r-sm); color: var(--emh-royal-ink); }
+.emh-viewer__nav:hover { background: var(--emh-hover); text-decoration: none; }
+.emh-viewer__nav.is-disabled { color: var(--emh-ink-3); opacity: .55; }
+.emh-viewer__pos { font-size: .8rem; color: var(--emh-ink-3); min-width: 3.5rem; text-align: center; }
+[dir="rtl"] .emh-viewer__nav .fa { display: inline-block; transform: scaleX(-1); }
+.emh-viewer__body { flex: 1; margin-top: .875rem; background: var(--emh-paper); border: 1px solid var(--emh-line-2);
+  border-radius: var(--emh-r-md); overflow: hidden; }
+.emh-viewer__frame { display: block; width: 100%; height: 68vh; border: 0; background: #fff; }
+.emh-viewer__image { display: grid; place-items: center; padding: 1rem; min-height: 40vh; }
+.emh-viewer__image img { max-width: 100%; max-height: 66vh; box-shadow: var(--emh-shadow-pop); }
+.emh-viewer__sheet { max-height: 66vh; overflow: auto; }
+.emh-viewer__table { width: 100%; border-collapse: collapse; font-size: .85rem; background: var(--emh-surface); }
+.emh-viewer__table th { position: sticky; top: 0; text-align: start; font-weight: 600; color: var(--emh-ink);
+  background: var(--emh-hover); border-bottom: 2px solid var(--emh-gold); }
+.emh-viewer__table th, .emh-viewer__table td { padding: .45rem .75rem; border-bottom: 1px solid var(--emh-line-2); }
+.emh-viewer__table td { color: var(--emh-ink-2); font-variant-numeric: tabular-nums; }
+.emh-viewer__text { margin: 0; padding: 1rem; max-height: 66vh; overflow: auto; white-space: pre-wrap; font-size: .85rem; color: var(--emh-ink); }
+.emh-viewer__more { margin: 0; padding: .5rem 1rem; font-size: .8rem; color: var(--emh-ink-3); }
+.emh-viewer__none { display: grid; justify-items: center; gap: .75rem; padding: 3rem 1rem; text-align: center; color: var(--emh-ink-2); }
+.emh-viewer__none > .fa { font-size: 2.5rem; color: var(--emh-ink-3); }
+.emh-viewer__foot { display: flex; align-items: center; gap: .4rem; margin-top: .625rem; font-size: .75rem; color: var(--emh-ink-3); }
+.emh-viewer__foot code { font-size: .72rem; overflow-wrap: anywhere; color: var(--emh-ink-2); }
+
+/* ---------- Dark theme ----------
+   APEX: the "Vita - Dark" theme style adds the CSS class emh-dark (Theme Styles > CSS Classes);
+   users switch with the moon / sun button in the navigation bar.
+   Prototype: the same class on <body>. Only tokens change here; components keep their rules. */
+.emh-dark {
+  --emh-ink:        #e4e8f1;
+  --emh-ink-2:      #b3bccd;
+  --emh-ink-3:      #8b96ab;
+  --emh-paper:      #0e1426;
+  --emh-surface:    #151d33;
+  --emh-line:       #2b3653;
+  --emh-line-2:     #222b44;
+  --emh-royal:      #3557c4;
+  --emh-royal-2:    #4467d6;
+  --emh-royal-soft: #1c2a52;
+  --emh-royal-deep: #0a1230;
+  --emh-royal-ink:  #a3b8f7;
+  --emh-gold:       #d4ae3b;
+  --emh-gold-ink:   #e5c566;
+  --emh-gold-soft:  #2f2812;
+  --emh-danger:     #c2413a;
+  --emh-danger-soft:#3a1d1f;
+  --emh-danger-ink: #f3aaa4;
+  --emh-warn-ink:   #f0d58a;
+  --emh-conf-ink:   #f0c27a;
+  --emh-on-royal-2: #d3defa;
+  --emh-hover:      #1b2440;
+  --emh-hover-2:    #19223b;
+  --emh-board:      #121a2e;
+  --emh-toast-bg:   #2b3653;
+  --emh-chip-public-bg:       #16301f;
+  --emh-chip-internal-bg:     #172842;
+  --emh-chip-confidential-bg: #33270f;
+  --emh-cls-public:       #6cc28a;
+  --emh-cls-internal:     #86aee0;
+  --emh-cls-confidential: #e5a24c;
+  --emh-cls-restricted:   #ef7a72;
+  --emh-chart-1:    #7f9df2;
+  --emh-chart-1-fill: rgba(127, 157, 242, .18);
+  --emh-chart-2:    #e8c24f;
+  --emh-chart-2-fill: rgba(232, 194, 79, .16);
+  --emh-chart-3:    #f0776e;
+  --emh-chart-4:    #3d4b74;
+  --emh-shadow-pop: 0 12px 32px -12px rgba(0, 0, 0, .7);
+  color-scheme: dark;
+
+  /* Universal Theme variables are declared on :root above, so they are set again here */
+  --ut-body-background-color: var(--emh-paper);
+  --ut-body-text-color: var(--emh-ink);
+  --ut-palette-primary: var(--emh-royal);
+  --ut-header-background-color: #13245a;
+  --ut-nav-background-color: var(--emh-royal-deep);
+}
+.emh-dark .emh-strip__item--alert .emh-strip__value { color: var(--emh-cls-restricted); }
+.emh-dark .t-Region, .emh-dark .t-IRR-region { background-color: var(--emh-surface); }
+
+/* ---- navigation bar: language and theme switches ------------------------------------------ */
+.t-NavigationBar-item.emh-nav-theme--light { display: none; }
+.emh-dark .t-NavigationBar-item.emh-nav-theme--light { display: flex; }
+.emh-dark .t-NavigationBar-item.emh-nav-theme--dark { display: none; }
+.t-NavigationBar-item.emh-nav-lang .t-Button-label { font-weight: 600; }
+/* sign-in page: offer the other language only */
+.emh-login__lang { margin: 1rem 0 0; text-align: center; font-size: .9rem; }
+.emh-login__lang a { color: var(--emh-royal-ink); font-weight: 600; }
+html[lang="ar"] .emh-lang-ar, html:not([lang="ar"]) .emh-lang-en { display: none; }
+/* mixed-language data (English subjects in the Arabic interface and the other way round): each line
+   takes its direction from its own text, so punctuation sits on the right side and long lines are
+   cut at their end */
+.emh-mail-row__from, .emh-mail-row__subject, .emh-mail-row__snippet, .emh-reading__subject,
+.emh-reading__body > *, .emh-task__title, .emh-notif__title { unicode-bidi: plaintext; }
+[dir="rtl"] :is(.emh-mail-row__from, .emh-mail-row__subject, .emh-mail-row__snippet, .emh-reading__subject,
+  .emh-reading__body > *, .emh-task__title, .emh-notif__title) { text-align: right; }
+[dir="rtl"] #logout .ico, [dir="rtl"] .emh-flip-rtl { transform: scaleX(-1); }

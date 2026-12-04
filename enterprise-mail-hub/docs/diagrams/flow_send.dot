@@ -1,0 +1,22 @@
+digraph send { graph [rankdir=TB fontname="IBM Plex Sans" label="Process 1 — compose and send (emh_mail_pkg.send_message)" labelloc=t fontsize=18 nodesep=.4 ranksep=.45 bgcolor="white"];
+node [fontname="IBM Plex Sans" fontsize=11 shape=box style="rounded,filled" fillcolor="#f3f5fa" color="#9aa5ad" margin=".18,.08"];
+edge [fontname="IBM Plex Sans" fontsize=10 color="#1C2733" fontcolor="#5b6770"];
+node [shape=box]; 
+ s [label="User presses Send" shape=oval fillcolor="#24439c" fontcolor=white color="#24439c"];
+ v [label="Validate: owner, DRAFT/REJECTED,\nat least one recipient"];
+ md [label="Category needs a main document\n(Decision, Change request)\nand none attached?" shape=diamond style=filled fillcolor="white" color="#1C2733" margin="0.05,0.03"];
+ mdx [label="Refused: attach the main document\n(message stays a draft)" shape=oval fillcolor="#b3362f" fontcolor=white color="#b3362f"];
+ dlp [label="DLP scan subject + body\n(emh_gov_pkg.scan_dlp)\nlogs masked findings"];
+ blk [label="Any rule with action BLOCK?" shape=diamond style=filled fillcolor="white" color="#1C2733" margin="0.05,0.03"];
+ b [label="Status BLOCKED\nnotify governance officers\naudit MESSAGE_BLOCKED" shape=oval fillcolor="#b3362f" fontcolor=white color="#b3362f"];
+ ap [label="Approval needed?\n• classification requires approval\n• DLP REQUIRE_APPROVAL\n• recipients ≥ broadcast threshold" shape=diamond style=filled fillcolor="white" color="#1C2733" margin="0.05,0.03"];
+ sub [label="submit_for_approval\nresolve approver → PENDING_APPROVAL" fillcolor="#f8f0d6" color="#c9a227"];
+ flowa [label="→ Process 2 (approval)" shape=note fillcolor="#f8f0d6" color="#c9a227"];
+ rel [label="release_message\n• reference number EMH-YYYY-nnnnnn\n• retention date from classification\n• response due date (explicit › operation SLA ›\n  category default › 48 h)"];
+ del [label="Deliver to TO / CC / BCC inboxes\n(set-based insert)"];
+ rep [label="Reply? close the sender's own\npending response on the parent"];
+ n [label="In-app notifications (+ optional\ncontent-free e-mail alert) · audit MESSAGE_SENT"];
+ sg [label="Sign when sent = Y?\nseal_on_release: EMH seal as the sender" fillcolor="#f8f0d6" color="#c9a227"];
+ e [label="SENT" shape=oval fillcolor="#24439c" fontcolor=white color="#24439c"];
+ s -> v -> md; md -> mdx [label="yes"]; md -> dlp [label="no"]; dlp -> blk; blk -> b [label="yes"]; blk -> ap [label="no"];
+ ap -> sub [label="yes"]; sub -> flowa; ap -> rel [label="no"]; rel -> del -> rep -> n -> sg -> e; }

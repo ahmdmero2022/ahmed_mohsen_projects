@@ -1,0 +1,20 @@
+digraph approval { graph [rankdir=TB fontname="IBM Plex Sans" label="Process 2 — governance approval (emh_gov_pkg)" labelloc=t fontsize=18 nodesep=.4 ranksep=.45 bgcolor="white"];
+node [fontname="IBM Plex Sans" fontsize=11 shape=box style="rounded,filled" fillcolor="#f3f5fa" color="#9aa5ad" margin=".18,.08"];
+edge [fontname="IBM Plex Sans" fontsize=10 color="#1C2733" fontcolor="#5b6770"];
+node [shape=box]; 
+ s [label="Message submitted for approval" shape=oval fillcolor="#24439c" fontcolor=white color="#24439c"];
+ r1 [label="Approver = sender's manager"];
+ r2 [label="No manager → department head"];
+ r3 [label="No head → governance officer"];
+ oo [label="Approver out of office?" shape=diamond style=filled fillcolor="white" color="#1C2733" margin="0.05,0.03"];
+ dg [label="Route to delegate\n(unless delegate is the sender)"];
+ q [label="Approval queue — PENDING\nnotify approver" fillcolor="#f8f0d6" color="#c9a227"];
+ who [label="Who acts?" shape=diamond style=filled fillcolor="white" color="#1C2733" margin="0.05,0.03"];
+ deny [label="Refused: sender cannot approve own mail;\nonly approver, delegate or governance officer" shape=oval fillcolor="#b3362f" fontcolor=white color="#b3362f"];
+ d [label="Decision" shape=diamond style=filled fillcolor="white" color="#1C2733" margin="0.05,0.03"];
+ ok [label="APPROVED → release_message\n(→ Process 1, delivery)" shape=oval fillcolor="#24439c" fontcolor=white color="#24439c"];
+ rj [label="REJECTED (comment mandatory)\nmessage back to sender's Drafts\nsender notified" shape=oval fillcolor="#b3362f" fontcolor=white color="#b3362f"];
+ s -> r1 -> r2 -> r3 [style=dashed]; r1 -> oo; r2 -> oo; r3 -> oo;
+ oo -> dg [label="yes"]; oo -> q [label="no"]; dg -> q; q -> who;
+ who -> deny [label="sender / anyone else"]; who -> d [label="approver, delegate,\ngovernance officer"];
+ d -> ok [label="approve"]; d -> rj [label="reject"]; }
