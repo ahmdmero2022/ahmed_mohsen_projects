@@ -1,5 +1,10 @@
 --------------------------------------------------------------------------------
 -- EMH - 11_jobs.sql   DBMS_SCHEDULER jobs (times are server time zone).
+--
+-- NOT run by install.sql. The same work runs as APEX Automations defined in the application
+-- (Shared Components -> Automations: EMH_SLA_ESCALATION, EMH_RETENTION_PURGE, EMH_VOLUME_REFRESH).
+-- Run this script only for a database used WITHOUT the APEX application (for example a
+-- back-end-only test system). Never run both: the work would run twice.
 --------------------------------------------------------------------------------
 BEGIN
   DBMS_SCHEDULER.create_job(

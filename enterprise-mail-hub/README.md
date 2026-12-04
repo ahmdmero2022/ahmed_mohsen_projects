@@ -25,7 +25,7 @@ including the chart colours, so charts read clearly on light and dark background
 
 | Path | What |
 |---|---|
-| `database/` | Install scripts: tables, indexes, triggers, views, packages, seed data and jobs. `install.sql` runs them all. |
+| `database/` | Install scripts: tables, indexes, triggers, views, packages and seed data. `install.sql` runs them all. The scheduled work (response-deadline escalation, retention purge, dashboard refresh) runs as APEX Automations in the application; `11_jobs.sql` is only for a database without APEX. |
 | `database/packages/` | PL/SQL package specs (`.pks`) and bodies (`.pkb`) |
 | `database/tests/run_tests.sql` | 63 database test cases, including main documents, signatures and tasks without a message (last run: 63 passed) |
 | `apex/f200_enterprise_mail_hub.sql` | **APEX 24.1 application export** (40 pages; theme CSS, JavaScript, fonts and icons embedded as 16 static files), produced by `apex_export`. Includes the Arabic translation (published as app 2001, right to left) and the Arabic Text Messages. Last regenerated 4 December 2026 and checked by installing it as a second application. |
@@ -38,7 +38,7 @@ including the chart colours, so charts read clearly on light and dark background
 | `prototype/docs/` | Online copy of the design document, linked from the prototype. Internal names of the house authentication package and its security findings are left out. Rebuild it with `python3 docs/design/build_web_copy.py` after `build_docs.sh`. |
 | `prototype/screens/` | Screenshots of the real APEX application (11 WebP files), shown on the prototype's Screens page |
 | `tests/` | UI tests (Playwright; prototype last run: 72 passed), the prototype data export and the diagram generator |
-| `tests/apex/` | Browser tests of the APEX application through ORDS (last run: 43 smoke + 44 flows + 13 Arabic and theme, all passed) |
+| `tests/apex/` | Browser tests of the APEX application through ORDS (last run: 43 smoke + 51 flows + 13 Arabic and theme, all passed) |
 | `docs/design/` | Design document: `EMH_Design_Document.pdf` / `.docx` / `.html`, in royal blue and gold, with the APEX build guide as Appendix C. Rebuild it with `build_docs.sh`. |
 | `docs/diagrams/` | ERD and process flows (SVG, PNG and DOT) |
 | `docs/screens/` | UI screenshots |
@@ -71,6 +71,12 @@ including the chart colours, so charts read clearly on light and dark background
    cd apex && sqlplus emh@//host:1521/service @install_f200_as.sql EMH 200
    ```
 
+   APEX imports automations as *Disabled*. `install_f200_as.sql` turns the three EMH
+   automations on at the end. If you imported with *App Builder → Import*, run
+   `@enable_automations.sql EMH 200` afterwards, or open **Administration → Automations**
+   in the app and select *Resume* for each one. Automations run through the APEX job
+   `ORACLE_APEX_AUTOMATIONS`; check that it is enabled (`dba_scheduler_jobs`).
+
    The export arrives with *Oracle APEX Accounts* authentication for DEV/TEST. For
    production, make *EMH Custom (AUTH.Pkg_Security)* the current scheme after installing the
    hardened package. Usernames must match `EMH_EMPLOYEES.USERNAME`.
@@ -79,6 +85,11 @@ including the chart colours, so charts read clearly on light and dark background
    `EXECUTE ON SYS.DBMS_CRYPTO TO emh` if missing, then as `EMH` run
    `database/15_main_attachment.sql`, `database/16_signatures.sql`, the `emh_sign_pkg` and
    `emh_mail_pkg` specs, their bodies, and `database/05_views.sql`. Then import the new export.
+
+   **Upgrading an installation that used scheduler jobs:** as `EMH` run
+   `database/17_jobs_to_automations.sql`. It drops `EMH_SLA_ESCALATION_JOB`,
+   `EMH_RETENTION_JOB` and `EMH_MV_REFRESH_JOB`, so the work does not run twice once the
+   automations are on.
 
 5. Optionally, run the database test suite. Run it only in DEV or TEST:
 
@@ -113,7 +124,7 @@ two. Open it in either of these ways:
 Select a screen to see it full size. Use *Previous* and *Next* or the arrow keys to move
 between screens, and *Close* or Esc to go back. The page covers sign-in, the dashboard,
 mailbox, message, compose, confidential mail, approval review, notifications, a DLP rule
-check, the communication register and the scheduled jobs. Section 6.2 of the design document
+check, the communication register and the automations. Section 6.2 of the design document
 lists the APEX page behind each screen.
 
 To refresh the images after the APEX tests capture new screenshots, convert the matching
@@ -175,7 +186,7 @@ excludes it.
    user and switch back, or remove the `EMH_LANGUAGE` preference.
 
    The flow tests send mail, which leaves the materialized view `MV_EMH_DAILY_VOLUME`
-   stale until the nightly job runs. To refresh it now, as `EMH`:
+   stale until the nightly *Dashboard volume refresh* automation runs (or select *Run now* for it on **Administration → Automations**). To refresh it now, as `EMH`:
    `exec dbms_mview.refresh('MV_EMH_DAILY_VOLUME','C')`.
 
 4. Regenerate the diagrams (ERD and process flows) from the live schema:

@@ -133,6 +133,11 @@ body, .t-Body { font-family: var(--emh-font); color: var(--emh-ink); background:
 .emh-chip--RESPONDED, .emh-chip--ACKNOWLEDGED, .emh-chip--SENT, .emh-chip--GREEN, .emh-chip--DONE, .emh-chip--APPROVED, .emh-chip--MET
                         { color: var(--emh-royal-ink); background: var(--emh-royal-soft); }
 .emh-chip--GREEN          { color: var(--emh-cls-public); background: var(--emh-chip-public-bg); }
+/* automations (Administration -> Automations) */
+.emh-chip--ACTIVE, .emh-chip--SUCCESS { color: var(--emh-cls-public); background: var(--emh-chip-public-bg); }
+.emh-chip--DISABLED, .emh-chip--NO_ACTION, .emh-chip--INCOMPLETE, .emh-chip--JOB_ALREADY_RUNNING
+                        { color: var(--emh-gold-ink); background: var(--emh-gold-soft); }
+.emh-chip--FAILURE, .emh-chip--ABORTED { color: var(--emh-danger); background: var(--emh-danger-soft); }
 
 /* ---------- Page header ---------- */
 .emh-pagehead { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; margin: 0 0 1.25rem; flex-wrap: wrap; }

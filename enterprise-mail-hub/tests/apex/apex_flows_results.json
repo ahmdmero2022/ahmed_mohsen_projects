@@ -21,7 +21,7 @@
  {
   "name": "Reply is sent with a reference number",
   "ok": true,
-  "detail": "Success Message\nSent as EMH-2026-000261."
+  "detail": "Success Message\nSent as EMH-2026-000321."
  },
  {
   "name": "Confidential message goes to approval",
@@ -117,7 +117,7 @@
  {
   "name": "Decision with a main document is sent",
   "ok": true,
-  "detail": "Success Message\nSent as EMH-2026-000263."
+  "detail": "Success Message\nSent as EMH-2026-000323."
  },
  {
   "name": "Message page shows the main document",
@@ -130,7 +130,7 @@
  {
   "name": "Sign when sent adds the sender signature",
   "ok": true,
-  "detail": "Maya Said Lead Solutions Architect · Signed as the sender 04 Dec 2026 16:36 · EMH seal Valid"
+  "detail": "Maya Said Lead Solutions Architect · Signed as the sender 04 Dec 2026 21:08 · EMH seal Valid"
  },
  {
   "name": "Files show as signed",
@@ -143,7 +143,7 @@
  {
   "name": "PDF is served inline for the viewer",
   "ok": true,
-  "detail": "application/pdf; charset=utf-8 | inline; filename=\"Decision-record-159331.pdf\"; filename*=UTF-8''Decision-record-159331.pdf"
+  "detail": "application/pdf; charset=utf-8 | inline; filename=\"Decision-record-488820.pdf\"; filename*=UTF-8''Decision-record-488820.pdf"
  },
  {
   "name": "Next shows the CSV as a table",
@@ -192,6 +192,34 @@
  },
  {
   "name": "Task appears in the operation",
+  "ok": true
+ },
+ {
+  "name": "Administration menu links to Automations",
+  "ok": true
+ },
+ {
+  "name": "Automations page lists the three automations",
+  "ok": true
+ },
+ {
+  "name": "Automations are active after the import",
+  "ok": true
+ },
+ {
+  "name": "Run now runs the automation",
+  "ok": true
+ },
+ {
+  "name": "Recent runs shows a successful run",
+  "ok": true
+ },
+ {
+  "name": "Pause stops an automation",
+  "ok": true
+ },
+ {
+  "name": "Resume makes it active again",
   "ok": true
  }
 ]

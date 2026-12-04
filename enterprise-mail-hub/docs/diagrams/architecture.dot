@@ -9,8 +9,8 @@ digraph arch { graph [rankdir=LR fontname="IBM Plex Sans" label="Architecture" l
    auth [label="AUTH.Pkg_Security\n(house authentication)" fillcolor="#f8f0d6" color="#c9a227"];
    pk [label="EMH packages\nmail · gov · security\nops · notify · sign · util" fillcolor="#e7ecf9"];
    tb [label="EMH schema\n23 tables · 8 views · 1 MV\ntriggers · audit log" fillcolor="#e7ecf9"];
-   jobs [label="DBMS_SCHEDULER\nSLA escalation (hourly)\nretention (daily) · MV refresh"];
+   jobs [label="APEX Automations\n(job ORACLE_APEX_AUTOMATIONS)\nSLA escalation (hourly)\nretention (daily) · MV refresh" fillcolor="#e5edf6"];
    vpd [label="Optional VPD policy\n(DBMS_RLS)" style="rounded,dashed"]; }
  smtp [label="Corporate SMTP relay\n(optional, content-free alerts)" style="rounded,dashed"];
- u -> ords [label="HTTPS"]; ords -> apex; apex -> auth [label="authenticate"]; apex -> pk [label="processes,\nregion SQL"];
+ u -> ords [label="HTTPS"]; ords -> apex; apex -> auth [label="authenticate"]; apex -> jobs [style=dashed]; apex -> pk [label="processes,\nregion SQL"];
  pk -> tb; jobs -> pk; vpd -> tb [style=dashed]; pk -> smtp [label="apex_mail" style=dashed]; }

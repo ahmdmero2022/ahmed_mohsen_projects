@@ -7,7 +7,7 @@
  {
   "name": "AR-02 Arabic is kept after sign-in (dashboard)",
   "ok": true,
-  "detail": "{\"dir\":\"rtl\",\"lang\":\"ar\",\"dark\":false,\"keys\":[]}"
+  "detail": "{\"dir\":\"rtl\",\"lang\":\"ar\",\"dark\":true,\"keys\":[]}"
  },
  {
   "name": "AR-03 no untranslated message keys on the dashboard",

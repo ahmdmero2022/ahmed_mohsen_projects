@@ -359,14 +359,16 @@ for seq, (label, page, icon, scheme, current) in enumerate([
                     p_list_item_link_text=label, p_list_item_link_target=f'f?p=&APP_ID.:{page}:&APP_SESSION.::&DEBUG.:{"RP,4" if page == 4 else ""}::',
                     p_list_item_icon=icon, p_security_scheme=ID(AUTHZ[scheme]) if scheme else None,
                     p_list_item_current_type='COLON_DELIMITED_PAGE_LIST', p_list_item_current_for_pages=current))
-    if label == 'Governance':          # sub-entries, so each governance page can be reached from the menu
-        for sseq, (slabel, spage, scurrent) in enumerate([('Policy findings', 40, '40,44'), ('DLP rules', 41, '41,45'),
-                                                          ('Classifications', 42, '42,46'), ('Mail categories', 47, '47,48'),
-                                                          ('Legal holds', 43, '43')], start=1):
-            nav.append(call('wwv_flow_imp_shared.create_list_item', p_id=ID(nid()), p_list_item_display_sequence=seq * 10 + sseq,
-                            p_list_item_link_text=slabel, p_list_item_link_target=f'f?p=&APP_ID.:{spage}:&APP_SESSION.::&DEBUG.:::',
-                            p_parent_list_item_id=ID(item_id), p_security_scheme=ID(AUTHZ['IS_GOV_OFFICER']),
-                            p_list_item_current_type='COLON_DELIMITED_PAGE_LIST', p_list_item_current_for_pages=scurrent))
+    SUBMENU = {   # sub-entries, so each page of the section can be reached from the menu
+        'Governance': [('Policy findings', 40, '40,44'), ('DLP rules', 41, '41,45'), ('Classifications', 42, '42,46'),
+                       ('Mail categories', 47, '47,48'), ('Legal holds', 43, '43')],
+        'Administration': [('Employees', 70, '70,71'), ('Departments', 72, '72,73'), ('Settings', 74, '74,75'),
+                           ('Projects', 76, '76,77'), ('Roles', 78, '78'), ('Automations', 79, '79')]}
+    for sseq, (slabel, spage, scurrent) in enumerate(SUBMENU.get(label, []), start=1):
+        nav.append(call('wwv_flow_imp_shared.create_list_item', p_id=ID(nid()), p_list_item_display_sequence=seq * 10 + sseq,
+                        p_list_item_link_text=slabel, p_list_item_link_target=f'f?p=&APP_ID.:{spage}:&APP_SESSION.::&DEBUG.:::',
+                        p_parent_list_item_id=ID(item_id), p_security_scheme=ID(AUTHZ[scheme]),
+                        p_list_item_current_type='COLON_DELIMITED_PAGE_LIST', p_list_item_current_for_pages=scurrent))
 
 NAV_BAR_ITEMS = [
     # language: one link is shown at a time; EMH_LANG_AR / EMH_LANG_EN are handled by the EMH_SET_LANGUAGE process
@@ -1236,7 +1238,7 @@ begin
     when 'TAMPERED' then tr('Warning: a signature record was altered. The governance office has been told.')
     else tr('There is no signature to verify.') end;
 end;""", 120, when_button='VERIFY')
-hold = p.static('Legal hold', '<p>Governance officers can place this message on legal hold so the retention job keeps it.</p>', 50,
+hold = p.static('Legal hold', '<p>Governance officers can place this message on legal hold so the retention purge keeps it.</p>', 50,
                 template=R_STD, p_plug_display_condition_type='EXPRESSION',
                 p_plug_display_when_condition="emh_util_pkg.has_role('GOV_OFFICER') = 'Y' and :P3_STATUS = 'SENT'",
                 p_plug_display_when_cond2='PLSQL')
@@ -2057,12 +2059,76 @@ p = Page(78, 'Roles', 'Administration - roles', template=P_STD, authz_name='IS_A
 p.ir('Role assignments', """select emh_util_pkg.loc(e.full_name, e.full_name_ar) as full_name, e.username, emh_util_pkg.loc(d.dept_name, d.dept_name_ar) as dept_name, emh_util_pkg.loc(r.role_name, r.role_name_ar) as role_name, er.granted_by, er.granted_on
   from emh_employee_roles er join emh_employees e on e.emp_id = er.emp_id join emh_roles r on r.role_code = er.role_code
   join emh_departments d on d.dept_id = e.dept_id""", 10, ctrl_break=None)
-p = Page(79, 'Scheduled jobs', 'Administration - scheduled jobs', template=P_STD, authz_name='IS_ADMIN')
-p.classic('Jobs', """select job_name, enabled, state, repeat_interval, last_start_date, next_run_date, run_count, failure_count
-  from user_scheduler_jobs where job_name like 'EMH%' order by job_name""", 10,
-          fmt={'LAST_START_DATE': 'DD-MON-YYYY HH24:MI', 'NEXT_RUN_DATE': 'DD-MON-YYYY HH24:MI'})
-p.classic('Recent runs', """select job_name, status, actual_start_date, run_duration, substr(additional_info, 1, 200) as info
-  from user_scheduler_job_run_details where job_name like 'EMH%' order by log_date desc fetch first 30 rows only""", 20)
+# ---- automations (replace the DBMS_SCHEDULER jobs of database/11_jobs.sql)
+# APEX runs them through its own scheduler job ORACLE_APEX_AUTOMATIONS, as the parsing schema (EMH),
+# logs every run (apex_automation_log) and ships them in the application export. APEX stores static IDs in
+# lower case with hyphens, and imports automations as Disabled: apex_io.py and ../enable_automations.sql turn them on.
+AUTOMATIONS = [
+    ('emh-sla-escalation', 'Response deadline escalation', 'FREQ=HOURLY;BYMINUTE=5', 'emh_gov_pkg.escalate_overdue;',
+     'Marks overdue responses and notifies the recipient, the sender and the line manager.'),
+    ('emh-retention-purge', 'Retention purge', 'FREQ=DAILY;BYHOUR=2;BYMINUTE=15', 'emh_gov_pkg.purge_expired;',
+     'Deletes mail past its retention date; messages on legal hold are skipped.'),
+    ('emh-volume-refresh', 'Dashboard volume refresh', 'FREQ=DAILY;BYHOUR=1;BYMINUTE=0',
+     "dbms_mview.refresh('MV_EMH_DAILY_VOLUME', 'C');", 'Refreshes MV_EMH_DAILY_VOLUME for the dashboard charts.'),
+]
+for sid, name, interval, code, comment in AUTOMATIONS:
+    aid = nid()
+    block(f'shared_components/automations/{sid.replace("-", "_")}',
+          call('wwv_flow_imp_shared.create_automation', p_id=ID(aid), p_name=name, p_static_id=sid,
+               p_trigger_type='POLLING', p_polling_interval=interval, p_polling_status='ACTIVE', p_result_type='ALWAYS',
+               p_use_local_sync_table=False, p_include_rowid_column=False, p_commit_each_row=False,
+               p_error_handling_type='IGNORE', p_comment=comment),
+          call('wwv_flow_imp_shared.create_automation_action', p_id=ID(nid()), p_automation_id=ID(aid), p_name=name,
+               p_execution_sequence=10, p_action_type='NATIVE_PLSQL', p_action_clob='begin\n  ' + code + '\nend;',
+               p_action_clob_language='PLSQL', p_location='LOCAL', p_stop_execution_on_error=True))
+
+# automation name in the session language (the names in the export stay English)
+AUTO_NAME = ("case a.static_id " + ' '.join(f"when '{sid}' then tr('{name}')" for sid, name, *_ in AUTOMATIONS)
+             + " else a.name end")
+# readable schedule for the shipped calendar rules; a rule changed later in the Builder is shown as it is
+SCHEDULES = {'FREQ=HOURLY;BYMINUTE=5': 'Every hour at minute 05', 'FREQ=DAILY;BYHOUR=2;BYMINUTE=15': 'Every day at 02:15',
+             'FREQ=DAILY;BYHOUR=1;BYMINUTE=0': 'Every day at 01:00'}
+AUTO_SCHEDULE = ("case a.polling_interval " + ' '.join(f"when '{k}' then tr('{v}')" for k, v in SCHEDULES.items())
+                 + " else a.polling_interval end")
+CHIP = lambda c: f'<span class="emh-chip emh-chip--#{c}#">#{c}#</span>'
+
+p = Page(79, 'Automations', 'Administration - automations', template=P_STD, authz_name='IS_ADMIN')
+p.classic('Automations', f"""select a.static_id, {AUTO_NAME} as automation, a.polling_status_code as status,
+       {AUTO_SCHEDULE} as schedule,
+       (select cast(max(l.start_timestamp) as date) from apex_automation_log l where l.automation_id = a.automation_id) as last_run,
+       cast(a.polling_next_run_timestamp as date) as next_run,
+       nvl((select l.status_code from apex_automation_log l
+         where l.automation_id = a.automation_id order by l.start_timestamp desc fetch first 1 row only), 'NOT_RUN') as last_result
+  from apex_appl_automations a
+ where a.application_id = :APP_ID
+ order by a.name""", 10, hidden=('STATIC_ID',), html={'STATUS': CHIP('STATUS'), 'LAST_RESULT': CHIP('LAST_RESULT')},
+          fmt={'LAST_RUN': 'DD-MON-YYYY HH24:MI', 'NEXT_RUN': 'DD-MON-YYYY HH24:MI'})
+ar = p.static('Run or pause an automation', '', 20, template=R_STD)
+p.item('P79_AUTOMATION', 10, ar, 'NATIVE_SELECT_LIST', prompt='Automation', required=True, span=6,
+       lov=f"select {AUTO_NAME} as d, a.static_id as r from apex_appl_automations a where a.application_id = :APP_ID order by a.name")
+p.button('RUN', 'Run now', 10, ar, hot=True, icon='fa-play')
+p.button('DISABLE', 'Pause', 20, ar, icon='fa-pause')
+p.button('ENABLE', 'Resume', 30, ar, icon='fa-repeat')
+for seq, (req, call_, msg) in enumerate([
+        ('RUN', 'execute', 'The automation ran. See its result under Recent runs.'),
+        ('DISABLE', 'disable', 'The automation is paused. It will not run until you resume it.'),
+        ('ENABLE', 'enable', 'The automation is active again.')], 1):
+    p.process(f'{call_.title()} automation', f"""begin
+  apex_automation.{call_}(p_application_id => :APP_ID, p_static_id => :P79_AUTOMATION);
+  emh_util_pkg.log_event('AUTOMATION_{req}', 'AUTOMATION', null, :P79_AUTOMATION);
+end;""", seq * 10, when_button=req, success=msg)
+p.branch('Stay', 'f?p=&APP_ID.:79:&APP_SESSION.::&DEBUG.:::&success_msg=#SUCCESS_MSG#', 10)
+p.classic('Recent runs', f"""select {AUTO_NAME} as automation, l.status_code as last_result,
+       cast(l.start_timestamp as date) as started,
+       round((cast(l.end_timestamp as date) - cast(l.start_timestamp as date)) * 86400) as seconds,
+       (select substr(m.message, 1, 300) from apex_automation_msg_log m
+         where m.automation_log_id = l.id and m.message_type_code = 'ERROR'
+         order by m.message_timestamp fetch first 1 row only) as error_message
+  from apex_automation_log l join apex_appl_automations a on a.automation_id = l.automation_id
+ where l.application_id = :APP_ID
+ order by l.start_timestamp desc
+ fetch first 30 rows only""", 30, html={'LAST_RESULT': CHIP('LAST_RESULT')}, fmt={'STARTED': 'DD-MON-YYYY HH24:MI:SS'},
+          no_data='No automation has run yet.')
 
 # ================================================================== MERGE
 src = open(SHELL, encoding='utf-8').read()

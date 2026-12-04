@@ -133,22 +133,22 @@ render('flow_approval', flow('approval', 'Process 2 — governance approval (emh
  who -> deny [label="sender / anyone else"]; who -> d [label="approver, delegate,\\ngovernance officer"];
  d -> ok [label="approve"]; d -> rj [label="reject"];'''))
 
-render('flow_sla', flow('sla', 'Process 3 — response SLA and escalation (job EMH_SLA_ESCALATION_JOB, hourly)', f'''
+render('flow_sla', flow('sla', 'Process 3 — response SLA and escalation (APEX automation emh-sla-escalation, hourly)', f'''
  s [label="Mail sent with\\n“response required”" {start}];
  p [label="Recipient line: response PENDING\\ndue date set" {wait}];
  a [label="Recipient acts before due date?" {dec}];
  ack [label="Acknowledge → ACKNOWLEDGED"];
  rep [label="Reply → RESPONDED"];
  met [label="SLA result MET" {end_ok}];
- job [label="Hourly job: due date passed\\nand not escalated" {dec}];
+ job [label="Hourly automation: due date passed\\nand not escalated" {dec}];
  ov [label="Mark OVERDUE · set escalated_on\\nnotify recipient, recipient's manager\\nand the sender · audit RESPONSE_ESCALATED"];
  late [label="Answered later → SLA result LATE"];
  br [label="Never answered → BREACHED\\n(reports 61 / 62, dashboard)" {end_bad}];
  s -> p -> a; a -> ack [label="yes"]; a -> rep [label="yes"]; ack -> met; rep -> met;
  a -> job [label="no"]; job -> ov [label="yes"]; ov -> late [label="answer"]; ov -> br [label="no answer"];'''))
 
-render('flow_retention', flow('retention', 'Process 4 — retention and legal hold (job EMH_RETENTION_JOB, daily 02:15)', f'''
- s [label="Daily job starts" {start}];
+render('flow_retention', flow('retention', 'Process 4 — retention and legal hold (APEX automation emh-retention-purge, daily 02:15)', f'''
+ s [label="Daily automation starts" {start}];
  f [label="Find sent messages with\\nretention_until < today"];
  h [label="Legal hold on message?" {dec}];
  k [label="Keep — skipped\\n(delete trigger also refuses:\\nORA-20901)" {wait}];
@@ -169,10 +169,10 @@ render('architecture', f'''digraph arch {{ graph [rankdir=LR fontname="{FONT}" l
    auth [label="AUTH.Pkg_Security\\n(house authentication)" fillcolor="#f8f0d6" color="{BRASS}"];
    pk [label="EMH packages\\nmail · gov · security\\nops · notify · sign · util" fillcolor="#e7ecf9"];
    tb [label="EMH schema\\n23 tables · 8 views · 1 MV\\ntriggers · audit log" fillcolor="#e7ecf9"];
-   jobs [label="DBMS_SCHEDULER\\nSLA escalation (hourly)\\nretention (daily) · MV refresh"];
+   jobs [label="APEX Automations\\n(job ORACLE_APEX_AUTOMATIONS)\\nSLA escalation (hourly)\\nretention (daily) · MV refresh" fillcolor="#e5edf6"];
    vpd [label="Optional VPD policy\\n(DBMS_RLS)" style="rounded,dashed"]; }}
  smtp [label="Corporate SMTP relay\\n(optional, content-free alerts)" style="rounded,dashed"];
- u -> ords [label="HTTPS"]; ords -> apex; apex -> auth [label="authenticate"]; apex -> pk [label="processes,\\nregion SQL"];
+ u -> ords [label="HTTPS"]; ords -> apex; apex -> auth [label="authenticate"]; apex -> jobs [style=dashed]; apex -> pk [label="processes,\\nregion SQL"];
  pk -> tb; jobs -> pk; vpd -> tb [style=dashed]; pk -> smtp [label="apex_mail" style=dashed]; }}''')
 
 # ------------------------------------------------- compact overview ERD

@@ -106,8 +106,9 @@ roles</a></li>
 <ul>
 <li><a href="#plsql-packages" id="toc-plsql-packages">3.1 PL/SQL
 packages</a></li>
-<li><a href="#scheduled-jobs" id="toc-scheduled-jobs">3.2 Scheduled
-jobs</a></li>
+<li><a href="#automations-scheduled-work"
+id="toc-automations-scheduled-work">3.2 Automations (scheduled
+work)</a></li>
 </ul></li>
 <li><a href="#data-model" id="toc-data-model">4. Data model</a>
 <ul>
@@ -349,8 +350,8 @@ alt="Architecture" />
 <ol type="1">
 <li><strong>The database enforces the rules.</strong> Every state change
 goes through a PL/SQL package. APEX pages call the packages; they never
-insert into mail tables directly. The same rules therefore apply to
-APEX, scheduled jobs, and any future REST (ORDS) client.</li>
+insert into mail tables directly. The same rules therefore apply to APEX
+pages, APEX Automations, and any future REST (ORDS) client.</li>
 <li><strong>Identity is never taken from the browser.</strong> Queries
 bind <code>:G_EMP_ID</code>, set only by the post-authentication
 procedure. Packages read
@@ -420,7 +421,14 @@ hold, finding review, SLA escalation, retention purge</td>
 <p>Error codes raised by the packages (shown to users by the APEX error
 handling function): -20910 not found, -20911 not allowed, -20912 invalid
 state, -20913 validation, -20914 blocked by policy.</p>
-<h2 id="scheduled-jobs">3.2 Scheduled jobs</h2>
+<h2 id="automations-scheduled-work">3.2 Automations (scheduled
+work)</h2>
+<p>The scheduled work runs as APEX Automations, defined in the
+application (<em>Shared Components → Automations</em>) rather than as
+<code>DBMS_SCHEDULER</code> jobs in the schema. They travel with the
+application export, run as the parsing schema <code>EMH</code>, log
+every run in <code>APEX_AUTOMATION_LOG</code>, and administrators can
+run, pause and resume them on page 79 without a database session.</p>
 <table>
 <colgroup>
 <col style="width: 33%" />
@@ -429,29 +437,43 @@ state, -20913 validation, -20914 blocked by policy.</p>
 </colgroup>
 <thead>
 <tr class="header">
-<th>Job</th>
+<th>Automation (static ID)</th>
 <th>Schedule</th>
 <th>Action</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td><code>EMH_SLA_ESCALATION_JOB</code></td>
-<td>Hourly</td>
-<td>Marks overdue responses, notifies recipient, manager and sender</td>
+<td>Response deadline escalation (<code>emh-sla-escalation</code>)</td>
+<td>Every hour at minute 05</td>
+<td><code>emh_gov_pkg.escalate_overdue</code>: marks overdue responses,
+notifies recipient, manager and sender</td>
 </tr>
 <tr class="even">
-<td><code>EMH_RETENTION_JOB</code></td>
-<td>Daily 02:15</td>
-<td>Deletes mail past its retention date unless on legal hold</td>
+<td>Retention purge (<code>emh-retention-purge</code>)</td>
+<td>Every day at 02:15</td>
+<td><code>emh_gov_pkg.purge_expired</code>: deletes mail past its
+retention date unless on legal hold</td>
 </tr>
 <tr class="odd">
-<td><code>EMH_MV_REFRESH_JOB</code></td>
-<td>Daily 01:00</td>
+<td>Dashboard volume refresh (<code>emh-volume-refresh</code>)</td>
+<td>Every day at 01:00</td>
 <td>Refreshes <code>MV_EMH_DAILY_VOLUME</code> for the dashboard</td>
 </tr>
 </tbody>
 </table>
+<ul>
+<li>APEX runs all automations through its own scheduler job
+<code>ORACLE_APEX_AUTOMATIONS</code>, which must be enabled.</li>
+<li>APEX imports automations as <em>Disabled</em>.
+<code>apex/install_f200_as.sql</code> enables them at the end
+(<code>apex/enable_automations.sql</code>); after an import through App
+Builder run that script or select <em>Resume</em> on page 79.</li>
+<li>When upgrading from the job-based version,
+<code>database/17_jobs_to_automations.sql</code> drops the three old
+jobs so the work does not run twice. <code>database/11_jobs.sql</code>
+is kept only for a database without APEX; never use both.</li>
+</ul>
 <h1 id="data-model">4. Data model</h1>
 <h2 id="overview">4.1 Overview</h2>
 <figure>
@@ -572,7 +594,7 @@ Appendix B and in <code>database/01_tables.sql</code> …
 query is an index range scan per user.</li>
 <li>Pending responses: function-based index on
 <code>CASE WHEN response_status IN   ('PENDING','OVERDUE') THEN response_due_on END</code>,
-so the hourly job reads only open rows.</li>
+so the hourly escalation automation reads only open rows.</li>
 <li>Retention: index on <code>retention_until</code>.</li>
 <li>Dashboard volume chart reads the materialized view, not the message
 table.</li>
@@ -1231,7 +1253,7 @@ in <code>prototype/screens/</code> (about 520 KB in total).</p>
 <td>60</td>
 </tr>
 <tr class="odd">
-<td>Scheduled jobs</td>
+<td>Automations</td>
 <td>79</td>
 </tr>
 </tbody>
@@ -1385,6 +1407,12 @@ alt="APEX - Dashboard in English, dark theme" />
 theme</figcaption>
 </figure>
 <figure>
+<img src="img/screens_apex_flow_automations.webp" style="width:92.0%"
+alt="APEX - Administration, Automations (page 79), after pausing the retention purge" />
+<figcaption aria-hidden="true">APEX - Administration, Automations (page
+79), after pausing the retention purge</figcaption>
+</figure>
+<figure>
 <img src="img/screens_26_ar_dashboard.webp" style="width:92.0%"
 alt="Prototype - Dashboard in Arabic" />
 <figcaption aria-hidden="true">Prototype - Dashboard in
@@ -1521,7 +1549,7 @@ holds)</td>
 <tr class="even">
 <td>70–79</td>
 <td>Administration</td>
-<td>IR + modal forms, role list, scheduler jobs</td>
+<td>IR + modal forms, role list, automations (run, pause, resume)</td>
 <td>ADMIN (projects: PMO)</td>
 </tr>
 <tr class="odd">
@@ -1853,8 +1881,11 @@ table), Verify, mail categories admin, a task added without a message
 from a project (people limited to those who work on it, Cancel closes
 the dialog), a task with neither project nor operation refused, the
 assignee sees it, no <em>Add task</em> for a stakeholder, a task added
-from an operation page</td>
-<td><strong>44 passed, 0 failed</strong></td>
+from an operation page, the <em>Administration</em> menu links to
+<em>Automations</em>, the three automations listed and active after
+import, <em>Run now</em> with a successful run in <em>Recent runs</em>,
+<em>Pause</em> and <em>Resume</em></td>
+<td><strong>51 passed, 0 failed</strong></td>
 </tr>
 <tr class="even">
 <td>APEX application, Arabic and theme</td>
@@ -2052,7 +2083,7 @@ it can be re-run; run it in DEV or TEST only, never in production.</p>
 </tr>
 <tr class="even">
 <td>TC-DB-32</td>
-<td>SLA job</td>
+<td>SLA escalation (<code>emh_gov_pkg.escalate_overdue</code>)</td>
 <td>Overdue marked; manager notified</td>
 </tr>
 <tr class="odd">
@@ -2245,7 +2276,8 @@ finding</td>
 <td>9</td>
 <td>Leave a request unanswered past due date</td>
 <td>Recipient</td>
-<td>After the hourly job: overdue, manager notified</td>
+<td>After the hourly escalation automation (or <em>Run now</em> on page
+79): overdue, manager notified</td>
 </tr>
 <tr class="even">
 <td>10</td>
@@ -2257,7 +2289,7 @@ finding</td>
 <td>11</td>
 <td>Place a legal hold</td>
 <td>Governance officer</td>
-<td>Message survives the retention job</td>
+<td>Message survives the retention purge</td>
 </tr>
 <tr class="even">
 <td>12</td>
@@ -2333,6 +2365,16 @@ a notification and sees it in <em>My tasks</em></td>
 <td>No <em>Add task</em> button</td>
 </tr>
 <tr class="odd">
+<td>24</td>
+<td>Open <em>Administration → Automations</em>, run <em>Dashboard volume
+refresh</em> now, pause and resume <em>Retention purge</em></td>
+<td>Administrator</td>
+<td>Three automations, active after install; the run shows
+<em>Successful</em> under <em>Recent runs</em>; status changes to
+<em>Disabled</em> and back to <em>Active</em>; each action is in the
+audit trail</td>
+</tr>
+<tr class="even">
 <td>17</td>
 <td>In Arabic, open the dashboard, projects, approvals and admin
 employees</td>
@@ -2350,8 +2392,9 @@ codes as written</td>
 <code>EXECUTE ON DBMS_CRYPTO</code>; optional <code>DBMS_RLS</code>,
 <code>CTXAPP</code>).</li>
 <li><strong>As EMH:</strong> <code>@database/install.sql</code> —
-tables, indexes, triggers, views, packages, seed, jobs; ends with a list
-of invalid objects (must be empty).</li>
+tables, indexes, triggers, views, packages, seed, no scheduler jobs (the
+scheduled work is in the APEX application); ends with a list of invalid
+objects (must be empty).</li>
 <li>For production run only part A of <code>10_seed_data.sql</code>
 (reference data: roles, classifications, categories, settings, DLP
 rules). Part B is the demo organisation and mail traffic for
@@ -2380,8 +2423,13 @@ and <code>emh_mail_pkg</code> specs, then their bodies, then
 <code>apex/f200_enterprise_mail_hub.sql</code> into the workspace mapped
 to <code>EMH</code> (<em>App Builder → Import</em>, or
 <code>@apex/install_f200_as.sql &lt;WORKSPACE&gt; &lt;APP_ID&gt;</code>
-in SQL*Plus). Static files (theme CSS, JavaScript, fonts) are inside the
-export.</li>
+in SQL<em>Plus). Static files (theme CSS, JavaScript, fonts) are inside
+the export. The install script also enables the three automations; after
+an App Builder import run
+<code>@apex/enable_automations.sql &lt;WORKSPACE&gt; &lt;APP_ID&gt;</code>.
+Check that the APEX job <code>ORACLE_APEX_AUTOMATIONS</code> is enabled.
+</em>Upgrading from the job-based version:* as EMH run
+<code>@database/17_jobs_to_automations.sql</code>.</li>
 <li><strong>Authentication:</strong> the export arrives with <em>Oracle
 APEX Accounts</em> current, for DEV/TEST. For production make <em>EMH
 Custom</em> current (<em>Shared Components → Authentication
@@ -2607,11 +2655,22 @@ refused, retention purge). Filter and download it. The trail cannot be
 changed.</p>
 <h2 id="administrator">12.10 Administrator</h2>
 <p>Maintain employees, departments, roles, distribution lists,
-categories and settings, and check the status of the scheduled jobs.
-Forms for employees, departments, projects, classifications, DLP rules
-and settings have an Arabic field next to each name or description (for
-example <em>Full name in Arabic</em>). Fill it in so Arabic users see
-the name in Arabic; leave it empty to show the English value.</p>
+categories and settings. The side menu shows them under
+<em>Administration</em>; select the arrow next to it to open the
+list.</p>
+<p><strong>Automations.</strong> <em>Administration → Automations</em>
+lists the three automations that run on their own: response deadline
+escalation (every hour), retention purge and dashboard volume refresh
+(every night). For each you see its status, schedule, last run, next run
+and last result. To run one now, choose it under <em>Run or pause an
+automation</em> and select <em>Run now</em>; the result appears under
+<em>Recent runs</em>, with the error message if it failed. Select
+<em>Pause</em> to stop one (for example during a data migration) and
+<em>Resume</em> to start it again. Every action is written to the audit
+trail. Forms for employees, departments, projects, classifications, DLP
+rules and settings have an Arabic field next to each name or description
+(for example <em>Full name in Arabic</em>). Fill it in so Arabic users
+see the name in Arabic; leave it empty to show the English value.</p>
 <h1 id="appendix-a-detailed-erd">Appendix A — Detailed ERD</h1>
 <figure>
 <img src="img/diagrams_erd.webp" style="width:100.0%"
@@ -3673,7 +3732,7 @@ class="sourceCode sql"><code class="sourceCode sql"><span id="cb5-1"><a href="#c
 <span id="cb5-269"><a href="#cb5-269" aria-hidden="true" tabindex="-1"></a>  <span class="kw">JOIN</span> emh_departments d <span class="kw">ON</span> d.dept_id    <span class="op">=</span> s.dept_id;</span>
 <span id="cb5-270"><a href="#cb5-270" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb5-271"><a href="#cb5-271" aria-hidden="true" tabindex="-1"></a><span class="co">-- Daily mail volume by department / classification / category.</span></span>
-<span id="cb5-272"><a href="#cb5-272" aria-hidden="true" tabindex="-1"></a><span class="co">-- Refreshed nightly by EMH_MV_REFRESH_JOB, so the dashboard does not scan the</span></span>
+<span id="cb5-272"><a href="#cb5-272" aria-hidden="true" tabindex="-1"></a><span class="co">-- Refreshed nightly by the APEX automation EMH_VOLUME_REFRESH, so the dashboard does not scan the</span></span>
 <span id="cb5-273"><a href="#cb5-273" aria-hidden="true" tabindex="-1"></a><span class="co">-- full message table on every page view.</span></span>
 <span id="cb5-274"><a href="#cb5-274" aria-hidden="true" tabindex="-1"></a><span class="kw">CREATE</span> <span class="kw">MATERIALIZED</span> <span class="kw">VIEW</span> mv_emh_daily_volume</span>
 <span id="cb5-275"><a href="#cb5-275" aria-hidden="true" tabindex="-1"></a>  <span class="kw">BUILD</span> <span class="kw">IMMEDIATE</span></span>
@@ -3908,7 +3967,7 @@ session</strong>.</p>
 <tr class="odd">
 <td>IS_ADMIN</td>
 <td><code>RETURN emh_security_pkg.is_authorized('ADMIN');</code></td>
-<td>pages 70–76</td>
+<td>pages 70–79</td>
 </tr>
 <tr class="even">
 <td>IS_GOV_OFFICER</td>
@@ -4480,14 +4539,94 @@ reports.</li>
 same query. Enable <em>Download → PDF</em> (APEX 24.1 native PDF
 printing, no BI Publisher needed).</li>
 </ul>
-<h3 id="pages-7076-administration-is_admin">Pages 70–76 — Administration
+<h3 id="pages-7079-administration-is_admin">Pages 70–79 — Administration
 (IS_ADMIN)</h3>
 <p>Interactive Grids on: employees (70), departments (71), employee
 roles (72), distribution lists + members (73), categories (74), settings
-(75), scheduler job status (76, read-only on
-<code>user_scheduler_jobs</code> /
-<code>user_scheduler_job_run_details</code> filtered on
-<code>EMH_%</code>).</p>
+(75). Page 79 manages the automations (below). The side menu shows these
+pages as sub-entries of <em>Administration</em>.</p>
+<h3
+id="automations-shared-components-automations-and-page-79">Automations
+(Shared Components → Automations) and page 79</h3>
+<p>The scheduled work runs as three APEX Automations instead of
+<code>DBMS_SCHEDULER</code> jobs. They ship inside the application
+export, run as the parsing schema <code>EMH</code>, and log every
+run.</p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Static ID</th>
+<th>Name</th>
+<th>Schedule (calendar rule)</th>
+<th>Action (PL/SQL)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>emh-sla-escalation</code></td>
+<td>Response deadline escalation</td>
+<td><code>FREQ=HOURLY;BYMINUTE=5</code></td>
+<td><code>emh_gov_pkg.escalate_overdue;</code></td>
+</tr>
+<tr class="even">
+<td><code>emh-retention-purge</code></td>
+<td>Retention purge</td>
+<td><code>FREQ=DAILY;BYHOUR=2;BYMINUTE=15</code></td>
+<td><code>emh_gov_pkg.purge_expired;</code></td>
+</tr>
+<tr class="odd">
+<td><code>emh-volume-refresh</code></td>
+<td>Dashboard volume refresh</td>
+<td><code>FREQ=DAILY;BYHOUR=1;BYMINUTE=0</code></td>
+<td><code>dbms_mview.refresh('MV_EMH_DAILY_VOLUME', 'C');</code></td>
+</tr>
+</tbody>
+</table>
+<p>To create one by hand: <em>Shared Components → Automations →
+Create</em>, Type <em>Scheduled</em>, Actions Initiated On
+<em>Always</em>, then the schedule above, then one action of type
+<em>Execute Code</em> with the PL/SQL. Set <em>Static ID</em> in lower
+case with hyphens; APEX changes it to that form anyway.</p>
+<p>Points to know:</p>
+<ul>
+<li><strong>APEX imports every automation as Disabled.</strong>
+<code>install_f200_as.sql</code> ends with
+<code>@enable_automations.sql</code>, which calls
+<code>apex_automation.enable</code> for each <code>emh-%</code>
+automation. After an import through App Builder, run that script or
+select <em>Resume</em> on page 79.</li>
+<li>Automations run through the APEX scheduler job
+<code>ORACLE_APEX_AUTOMATIONS</code>. If nothing runs, check that this
+job is enabled in <code>dba_scheduler_jobs</code> (owner
+<code>APEX_240100</code>).</li>
+<li>Remove the old jobs when you upgrade
+(<code>database/17_jobs_to_automations.sql</code>), or the work runs
+twice. <code>database/11_jobs.sql</code> stays only for a database
+without APEX.</li>
+</ul>
+<p>Page 79 <em>Automations</em> (IS_ADMIN) has three regions:</p>
+<ol type="1">
+<li><em>Automations</em> — classic report on
+<code>apex_appl_automations</code>: name in the session language, status
+chip (<code>ACTIVE</code> / <code>DISABLED</code>), the schedule in
+words, last run and last result (from <code>apex_automation_log</code>;
+<em>Not run yet</em> when empty) and next run.</li>
+<li><em>Run or pause an automation</em> — select list
+<code>P79_AUTOMATION</code> and the buttons <em>Run now</em>,
+<em>Pause</em> and <em>Resume</em>. Each calls
+<code>apex_automation.execute</code> / <code>disable</code> /
+<code>enable</code> and writes <code>AUTOMATION_RUN</code> /
+<code>_DISABLE</code> / <code>_ENABLE</code> to the audit trail.</li>
+<li><em>Recent runs</em> — the last 30 rows of
+<code>apex_automation_log</code>, with the first error message from
+<code>apex_automation_msg_log</code>.</li>
+</ol>
 <h3 id="page-9999-login">Page 9999 — Login</h3>
 <p>Created by the wizard. Keep the default items
 <code>P9999_USERNAME</code>, <code>P9999_PASSWORD</code>.</p>
@@ -4814,10 +4953,11 @@ only: there is nothing to build for it in APEX.</p>
 <td><code>apex_smoke.js</code></td>
 </tr>
 <tr class="odd">
-<td>Scheduled jobs</td>
+<td>Automations</td>
 <td>79</td>
 <td>EMH_ADMIN</td>
-<td>page 79 opened as EMH_ADMIN</td>
+<td><code>apex_flows.js</code> (<code>flow_automations.png</code>, also
+used as <code>admin_p79</code>)</td>
 </tr>
 </tbody>
 </table>

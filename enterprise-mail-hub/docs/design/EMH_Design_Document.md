@@ -47,7 +47,7 @@ package (`AUTH.Pkg_Security`); the employee record is matched on `USERNAME`.
 
 1. **The database enforces the rules.** Every state change goes through a PL/SQL package.
    APEX pages call the packages; they never insert into mail tables directly. The same
-   rules therefore apply to APEX, scheduled jobs, and any future REST (ORDS) client.
+   rules therefore apply to APEX pages, APEX Automations, and any future REST (ORDS) client.
 2. **Identity is never taken from the browser.** Queries bind `:G_EMP_ID`, set only by the
    post-authentication procedure. Packages read `SYS_CONTEXT('APEX$SESSION','APP_USER')`.
 3. **Access is checked twice.** Region queries restrict rows to the user's mailbox, and
@@ -72,13 +72,27 @@ Error codes raised by the packages (shown to users by the APEX error handling fu
 -20910 not found, -20911 not allowed, -20912 invalid state, -20913 validation,
 -20914 blocked by policy.
 
-## 3.2 Scheduled jobs
+## 3.2 Automations (scheduled work)
 
-| Job | Schedule | Action |
+The scheduled work runs as APEX Automations, defined in the application (*Shared Components →
+Automations*) rather than as `DBMS_SCHEDULER` jobs in the schema. They travel with the
+application export, run as the parsing schema `EMH`, log every run in `APEX_AUTOMATION_LOG`,
+and administrators can run, pause and resume them on page 79 without a database session.
+
+| Automation (static ID) | Schedule | Action |
 |---|---|---|
-| `EMH_SLA_ESCALATION_JOB` | Hourly | Marks overdue responses, notifies recipient, manager and sender |
-| `EMH_RETENTION_JOB` | Daily 02:15 | Deletes mail past its retention date unless on legal hold |
-| `EMH_MV_REFRESH_JOB` | Daily 01:00 | Refreshes `MV_EMH_DAILY_VOLUME` for the dashboard |
+| Response deadline escalation (`emh-sla-escalation`) | Every hour at minute 05 | `emh_gov_pkg.escalate_overdue`: marks overdue responses, notifies recipient, manager and sender |
+| Retention purge (`emh-retention-purge`) | Every day at 02:15 | `emh_gov_pkg.purge_expired`: deletes mail past its retention date unless on legal hold |
+| Dashboard volume refresh (`emh-volume-refresh`) | Every day at 01:00 | Refreshes `MV_EMH_DAILY_VOLUME` for the dashboard |
+
+- APEX runs all automations through its own scheduler job `ORACLE_APEX_AUTOMATIONS`, which
+  must be enabled.
+- APEX imports automations as *Disabled*. `apex/install_f200_as.sql` enables them at the end
+  (`apex/enable_automations.sql`); after an import through App Builder run that script or
+  select *Resume* on page 79.
+- When upgrading from the job-based version, `database/17_jobs_to_automations.sql` drops the
+  three old jobs so the work does not run twice. `database/11_jobs.sql` is kept only for a
+  database without APEX; never use both.
 
 # 4. Data model
 
@@ -120,7 +134,7 @@ The full column-level ERD is in Appendix A; the complete DDL is in Appendix B an
 - Mailbox access path: composite index `(emp_id, folder, delivered_on)` on
   recipients — the inbox query is an index range scan per user.
 - Pending responses: function-based index on `CASE WHEN response_status IN
-  ('PENDING','OVERDUE') THEN response_due_on END`, so the hourly job reads only open rows.
+  ('PENDING','OVERDUE') THEN response_due_on END`, so the hourly escalation automation reads only open rows.
 - Retention: index on `retention_until`.
 - Dashboard volume chart reads the materialized view, not the message table.
 - Expected volume: about 1,500 employees × 30 messages/day ≈ 16 M recipient rows per
@@ -356,7 +370,7 @@ are WebP copies of the APEX test screenshots in `prototype/screens/` (about 520 
 | Notifications | 5 |
 | DLP rule check | 41 (Governance — DLP rules) |
 | Communication register | 60 |
-| Scheduled jobs | 79 |
+| Automations | 79 |
 
 ![Prototype — Screens page (gallery of APEX screens)](../screens/22_screens.png){width=92%}
 
@@ -413,6 +427,8 @@ layer) by the automated APEX test run.
 
 ![APEX - Dashboard in English, dark theme](../screens/apex/en_dark_dashboard.png){width=92%}
 
+![APEX - Administration, Automations (page 79), after pausing the retention purge](../screens/apex/flow_automations.png){width=92%}
+
 ![Prototype - Dashboard in Arabic](../screens/26_ar_dashboard.png){width=92%}
 
 ![Prototype - Sign in in Arabic, dark theme](../screens/29_ar_dark_login.png){width=92%}
@@ -436,7 +452,7 @@ layer) by the automated APEX test run.
 | 47–48 | Mail categories | IR + modal form (standard reply time, main document required) | GOV_OFFICER |
 | 50 | Audit trail | IR (download) | AUDITOR, GOV_OFFICER |
 | 60–62 | Reports | IR, chart, classic report | all (register limited by classification) |
-| 70–79 | Administration | IR + modal forms, role list, scheduler jobs | ADMIN (projects: PMO) |
+| 70–79 | Administration | IR + modal forms, role list, automations (run, pause, resume) | ADMIN (projects: PMO) |
 | 9999 | Sign in | Login | public |
 
 The delivered application is `apex/f200_enterprise_mail_hub.sql`. Build instructions for each page: Appendix C (`apex/APEX_BUILD_GUIDE.md`). Region SQL:
@@ -552,7 +568,7 @@ EMH is configured for the hardened `auth.pkg_security.authenticate` /
 | Region SQL | python-oracledb parse of every query in `region_queries.sql` | Columns and syntax match the schema | All parse (except `apex_util.get_since`, APEX-only) |
 | UI end-to-end | Playwright + Chromium, `tests/e2e_prototype.js` | 72 checks across 7 users on the prototype, incl. adding a task without a message from a project, an operation and My tasks, main document and additional files, the viewer (PDF, CSV, arrow keys, Arabic), signing, verifying and a changed file, mail categories, the Screens page, the online design document, mobile, Arabic / right to left, dark theme and JS errors | **72 passed, 0 failed** |
 | APEX application, smoke | Playwright + Chromium through ORDS, `tests/apex/apex_smoke.js` | Every page as 3 roles: no APEX/ORA/JS errors; authorization blocks 12 forbidden page visits | **43 passed, 0 failed** |
-| APEX application, flows | Playwright, `tests/apex/apex_flows.js` | Read in reading pane, reply and send, confidential mail to approval with classification banner, manager approves, DLP hint while typing, task from message and status dialog, notification badge, open a notification and mark all as read, DLP rule validation, dashboard Me / Organisation toggle (manager widens the project list, note follows, no JS errors, employee has no toggle), a Decision record refused without a main document, sent with a main document and an additional file and *Sign when sent*, the viewer (inline PDF headers, next file as a table), Verify, mail categories admin, a task added without a message from a project (people limited to those who work on it, Cancel closes the dialog), a task with neither project nor operation refused, the assignee sees it, no *Add task* for a stakeholder, a task added from an operation page | **44 passed, 0 failed** |
+| APEX application, flows | Playwright, `tests/apex/apex_flows.js` | Read in reading pane, reply and send, confidential mail to approval with classification banner, manager approves, DLP hint while typing, task from message and status dialog, notification badge, open a notification and mark all as read, DLP rule validation, dashboard Me / Organisation toggle (manager widens the project list, note follows, no JS errors, employee has no toggle), a Decision record refused without a main document, sent with a main document and an additional file and *Sign when sent*, the viewer (inline PDF headers, next file as a table), Verify, mail categories admin, a task added without a message from a project (people limited to those who work on it, Cancel closes the dialog), a task with neither project nor operation refused, the assignee sees it, no *Add task* for a stakeholder, a task added from an operation page, the *Administration* menu links to *Automations*, the three automations listed and active after import, *Run now* with a successful run in *Recent runs*, *Pause* and *Resume* | **51 passed, 0 failed** |
 | APEX application, Arabic and theme | Playwright, `tests/apex/apex_i18n.js` | Arabic from the sign-in page, kept after sign-in, right to left; no untranslated message keys on 15 pages; report toolbar, headings and status chips in Arabic; dark and light theme switch; both choices remembered at the next sign-in; back to English | **13 passed, 0 failed** |
 | APEX export re-install | SQL*Plus `@apex/install_f200_as.sql EMH 201` | The delivered `f200` file installs as a new app ID with its Arabic translation (published as `<id>1`) and passes the suites | **Passed** |
 | User acceptance | Manual checklist (10.4) | Business scenarios by key users | To run in UAT |
@@ -619,7 +635,7 @@ in production.
 | TC-DB-28 | Attachment on restricted | Refused |
 | TC-DB-29/30 | Delegation | Delegate receives approval; delegate is never the sender |
 | TC-DB-31 | Broadcast | Approval required at threshold |
-| TC-DB-32 | SLA job | Overdue marked; manager notified |
+| TC-DB-32 | SLA escalation (`emh_gov_pkg.escalate_overdue`) | Overdue marked; manager notified |
 | TC-DB-33/34 | Ownership | Reply to foreign mail refused; foreign draft protected |
 | TC-DB-35 | Audit | Events recorded (incl. SIGNATURE_ADDED and SIGNATURE_BROKEN) |
 | TC-DB-36a/b/c | Main document | A second MAIN demotes the first; *make main* swaps them; an unknown role is refused |
@@ -655,9 +671,9 @@ in production.
 | 6 | Manager out of office | Manager + delegate | Request goes to the delegate |
 | 7 | Type a password in a mail | Employee | Live warning; send blocked; governance officer sees masked finding |
 | 8 | Open someone else's message by URL | Employee | Access refused; attempt in the audit trail |
-| 9 | Leave a request unanswered past due date | Recipient | After the hourly job: overdue, manager notified |
+| 9 | Leave a request unanswered past due date | Recipient | After the hourly escalation automation (or *Run now* on page 79): overdue, manager notified |
 | 10 | Create task from mail | Employee | Task on the board and in the project workspace |
-| 11 | Place a legal hold | Governance officer | Message survives the retention job |
+| 11 | Place a legal hold | Governance officer | Message survives the retention purge |
 | 12 | Download report 61 to Excel | Manager | File opens with correct columns |
 | 13 | Use on a phone | Any | No horizontal scrolling; all actions reachable |
 | 14 | Keyboard only | Any | Every action reachable with Tab/Enter; focus visible |
@@ -669,6 +685,7 @@ in production.
 | 21 | Mark a category *Main document required* | Governance officer | Mail of that category cannot be sent without a main document |
 | 22 | Add a task on a project from its *Tasks* tab, without a message | Project member | Only people who work on the project can be chosen; the assignee gets a notification and sees it in *My tasks* |
 | 23 | Open a project as a stakeholder | Stakeholder | No *Add task* button |
+| 24 | Open *Administration → Automations*, run *Dashboard volume refresh* now, pause and resume *Retention purge* | Administrator | Three automations, active after install; the run shows *Successful* under *Recent runs*; status changes to *Disabled* and back to *Active*; each action is in the audit trail |
 | 17 | In Arabic, open the dashboard, projects, approvals and admin employees | Any / admin | Names of people, departments and projects, status and priority labels, approval reasons and the footer version in Arabic; subjects and codes as written |
 
 # 11. Deployment
@@ -676,7 +693,8 @@ in production.
 1. **DBA:** create user `EMH`, run `database/00_grants_as_dba.sql` (privileges, quota,
    `EXECUTE ON DBMS_CRYPTO`; optional `DBMS_RLS`, `CTXAPP`).
 2. **As EMH:** `@database/install.sql` — tables, indexes, triggers, views, packages, seed,
-   jobs; ends with a list of invalid objects (must be empty).
+   no scheduler jobs (the scheduled work is in the APEX application); ends with a list of
+   invalid objects (must be empty).
 3. For production run only part A of `10_seed_data.sql` (reference data: roles,
    classifications, categories, settings, DLP rules). Part B is the demo organisation and
    mail traffic for DEV/TEST/training. Load real departments, employees (usernames as in
@@ -697,7 +715,11 @@ in production.
    bodies, then `05_views.sql`. Both scripts are safe to run twice.
 7. **APEX:** import `apex/f200_enterprise_mail_hub.sql` into the workspace mapped to `EMH`
    (*App Builder → Import*, or `@apex/install_f200_as.sql <WORKSPACE> <APP_ID>` in SQL*Plus).
-   Static files (theme CSS, JavaScript, fonts) are inside the export.
+   Static files (theme CSS, JavaScript, fonts) are inside the export. The install script
+   also enables the three automations; after an App Builder import run
+   `@apex/enable_automations.sql <WORKSPACE> <APP_ID>`. Check that the APEX job
+   `ORACLE_APEX_AUTOMATIONS` is enabled.
+   *Upgrading from the job-based version:* as EMH run `@database/17_jobs_to_automations.sql`.
 8. **Authentication:** the export arrives with *Oracle APEX Accounts* current, for DEV/TEST.
    For production make *EMH Custom (AUTH.Pkg_Security)* current (*Shared Components →
    Authentication Schemes*) after the hardened `AUTH.Pkg_Security.authenticate` is
@@ -851,8 +873,16 @@ The trail cannot be changed.
 
 ## 12.10 Administrator
 
-Maintain employees, departments, roles, distribution lists, categories and settings, and
-check the status of the scheduled jobs. Forms for employees, departments, projects,
+Maintain employees, departments, roles, distribution lists, categories and settings. The
+side menu shows them under *Administration*; select the arrow next to it to open the list.
+
+**Automations.** *Administration → Automations* lists the three automations that run on
+their own: response deadline escalation (every hour), retention purge and dashboard volume
+refresh (every night). For each you see its status, schedule, last run, next run and last
+result. To run one now, choose it under *Run or pause an automation* and select *Run now*;
+the result appears under *Recent runs*, with the error message if it failed. Select *Pause*
+to stop one (for example during a data migration) and *Resume* to start it again. Every
+action is written to the audit trail. Forms for employees, departments, projects,
 classifications, DLP rules and settings have an Arabic field next to each name or description
 (for example *Full name in Arabic*). Fill it in so Arabic users see the name in Arabic; leave it
 empty to show the English value.

@@ -105,7 +105,7 @@ Type **PL/SQL Function Returning Boolean**, Evaluation point **Once per session*
 
 | Scheme | Code | Used on |
 |---|---|---|
-| IS_ADMIN | `RETURN emh_security_pkg.is_authorized('ADMIN');` | pages 70–76 |
+| IS_ADMIN | `RETURN emh_security_pkg.is_authorized('ADMIN');` | pages 70–79 |
 | IS_GOV_OFFICER | `RETURN emh_security_pkg.is_authorized('GOV_OFFICER');` | pages 40–44, 47–48 |
 | IS_AUDITOR_OR_GOV | `RETURN emh_security_pkg.is_authorized('AUDITOR') OR emh_security_pkg.is_authorized('GOV_OFFICER');` | page 50, register report 60 |
 | IS_PMO | `RETURN emh_security_pkg.is_authorized('PMO');` | create/edit project |
@@ -440,11 +440,47 @@ there is no edit link.
 - 62 *SLA by department* — classic report + bar chart from the same query.
 Enable *Download → PDF* (APEX 24.1 native PDF printing, no BI Publisher needed).
 
-### Pages 70–76 — Administration (IS_ADMIN)
+### Pages 70–79 — Administration (IS_ADMIN)
 Interactive Grids on: employees (70), departments (71), employee roles (72),
-distribution lists + members (73), categories (74), settings (75), scheduler job status
-(76, read-only on `user_scheduler_jobs` / `user_scheduler_job_run_details` filtered on
-`EMH_%`).
+distribution lists + members (73), categories (74), settings (75). Page 79 manages the
+automations (below). The side menu shows these pages as sub-entries of *Administration*.
+
+### Automations (Shared Components → Automations) and page 79
+The scheduled work runs as three APEX Automations instead of `DBMS_SCHEDULER` jobs. They
+ship inside the application export, run as the parsing schema `EMH`, and log every run.
+
+| Static ID | Name | Schedule (calendar rule) | Action (PL/SQL) |
+|---|---|---|---|
+| `emh-sla-escalation` | Response deadline escalation | `FREQ=HOURLY;BYMINUTE=5` | `emh_gov_pkg.escalate_overdue;` |
+| `emh-retention-purge` | Retention purge | `FREQ=DAILY;BYHOUR=2;BYMINUTE=15` | `emh_gov_pkg.purge_expired;` |
+| `emh-volume-refresh` | Dashboard volume refresh | `FREQ=DAILY;BYHOUR=1;BYMINUTE=0` | `dbms_mview.refresh('MV_EMH_DAILY_VOLUME', 'C');` |
+
+To create one by hand: *Shared Components → Automations → Create*, Type *Scheduled*,
+Actions Initiated On *Always*, then the schedule above, then one action of type *Execute
+Code* with the PL/SQL. Set *Static ID* in lower case with hyphens; APEX changes it to that
+form anyway.
+
+Points to know:
+
+- **APEX imports every automation as Disabled.** `install_f200_as.sql` ends with
+  `@enable_automations.sql`, which calls `apex_automation.enable` for each `emh-%`
+  automation. After an import through App Builder, run that script or select *Resume* on
+  page 79.
+- Automations run through the APEX scheduler job `ORACLE_APEX_AUTOMATIONS`. If nothing runs,
+  check that this job is enabled in `dba_scheduler_jobs` (owner `APEX_240100`).
+- Remove the old jobs when you upgrade (`database/17_jobs_to_automations.sql`), or the work
+  runs twice. `database/11_jobs.sql` stays only for a database without APEX.
+
+Page 79 *Automations* (IS_ADMIN) has three regions:
+
+1. *Automations* — classic report on `apex_appl_automations`: name in the session language,
+   status chip (`ACTIVE` / `DISABLED`), the schedule in words, last run and last result
+   (from `apex_automation_log`; *Not run yet* when empty) and next run.
+2. *Run or pause an automation* — select list `P79_AUTOMATION` and the buttons *Run now*,
+   *Pause* and *Resume*. Each calls `apex_automation.execute` / `disable` / `enable` and
+   writes `AUTOMATION_RUN` / `_DISABLE` / `_ENABLE` to the audit trail.
+3. *Recent runs* — the last 30 rows of `apex_automation_log`, with the first error message
+   from `apex_automation_msg_log`.
 
 ### Page 9999 — Login
 Created by the wizard. Keep the default items `P9999_USERNAME`, `P9999_PASSWORD`.
@@ -586,7 +622,7 @@ Screens page belongs to the prototype only: there is nothing to build for it in 
 | Notifications | 5 | MAYA.SAID | `apex_flows.js` |
 | DLP rule check | 41, *Create* dialog | RAMI.AZIZ | `apex_flows.js` |
 | Communication register | 60 | RAMI.AZIZ | `apex_smoke.js` |
-| Scheduled jobs | 79 | EMH_ADMIN | page 79 opened as EMH_ADMIN |
+| Automations | 79 | EMH_ADMIN | `apex_flows.js` (`flow_automations.png`, also used as `admin_p79`) |
 
 The test scripts write their screenshots (1440 × 900) to `docs/screens/apex/`. The
 prototype shows WebP copies of the same files, under the same names, in

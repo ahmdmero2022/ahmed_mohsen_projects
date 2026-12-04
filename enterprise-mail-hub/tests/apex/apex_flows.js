@@ -323,6 +323,35 @@ async function popupLov(page, item, search) {
   await page.screenshot({ path: SHOTS + 'flow_operation_tasks.png' });
   await ctx.close();
 
+  // 11. Automations (scheduled work), administrator only
+  ({ ctx, page } = await login(browser, 'EMH_ADMIN'));
+  await page.go(70);
+  // the side menu draws child entries when their parent is expanded
+  // sub-entries are drawn only when their parent is expanded; expand the whole menu tree
+  await page.evaluate(() => apex.jQuery('#t_TreeNav').treeView('expandAll')).catch(() => {});
+  await page.waitForTimeout(400);
+  check('Administration menu links to Automations', await page.locator('#t_TreeNav a:has-text("Automations")').count() > 0);
+  await page.go(79);
+  const autoText = await page.locator('body').innerText();
+  check('Automations page lists the three automations',
+    ['Response deadline escalation', 'Retention purge', 'Dashboard volume refresh'].every(n => autoText.includes(n)));
+  check('Automations are active after the import', (autoText.match(/\bActive\b/g) || []).length >= 3);
+  await pickOption(page, 'P79_AUTOMATION', 'Dashboard volume refresh');
+  await Promise.all([page.waitForNavigation(), page.locator('button:has-text("Run now")').click()]);
+  check('Run now runs the automation', /The automation ran/.test(await page.locator('body').innerText()));
+  const runs = await page.locator('.t-Region', { hasText: 'Recent runs' }).innerText();
+  check('Recent runs shows a successful run', /Dashboard volume refresh[\s\S]*Successful/.test(runs));
+  await pickOption(page, 'P79_AUTOMATION', 'Retention purge');
+  await Promise.all([page.waitForNavigation(), page.locator('button:has-text("Pause")').click()]);
+  const paused = await page.locator('.t-Region', { hasText: 'Schedule' }).first().innerText();
+  check('Pause stops an automation', /The automation is paused/.test(await page.locator('body').innerText()) && /Retention purge[^\n]*Disabled/.test(paused));
+  await page.screenshot({ path: SHOTS + 'flow_automations.png' });
+  await pickOption(page, 'P79_AUTOMATION', 'Retention purge');
+  await Promise.all([page.waitForNavigation(), page.locator('button:has-text("Resume")').click()]);
+  check('Resume makes it active again', /The automation is active again/.test(await page.locator('body').innerText())
+    && !/Retention purge[^\n]*Disabled/.test(await page.locator('body').innerText()));
+  await ctx.close();
+
   await browser.close();
   const failed = results.filter(r => !r.ok).length;
   console.log(`\n${results.length - failed} passed, ${failed} failed`);

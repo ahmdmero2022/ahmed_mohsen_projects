@@ -1,4 +1,6 @@
 -- Removes every EMH object. DESTRUCTIVE - for DEV/TEST environments only.
+-- The APEX Automations go with the application: delete application 200 in App Builder first,
+-- otherwise they keep running and fail once the packages are gone.
 BEGIN
   FOR j IN (SELECT job_name FROM user_scheduler_jobs WHERE job_name LIKE 'EMH%') LOOP
     DBMS_SCHEDULER.drop_job(j.job_name, force => TRUE);

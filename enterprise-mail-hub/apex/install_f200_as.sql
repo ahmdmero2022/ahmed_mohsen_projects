@@ -1,6 +1,7 @@
 -- Install the Enterprise Mail Hub application into a workspace with a chosen application id.
 -- Run in SQL*Plus / SQLcl as a user that may install into the workspace (e.g. the workspace schema EMH):
 --   @install_f200_as.sql EMH 200
+-- After an upgrade from a release with DBMS_SCHEDULER jobs, also run database/17_jobs_to_automations.sql.
 -- &1 = workspace name, &2 = application id
 set define '&' verify off
 begin
@@ -21,3 +22,6 @@ begin
   commit;
 end;
 /
+-- Scheduled work (SLA escalation, retention purge, dashboard refresh): APEX imports automations
+-- as Disabled, so turn them on. They need APEX's job ORACLE_APEX_AUTOMATIONS (enabled by default).
+@@enable_automations.sql &1 &2

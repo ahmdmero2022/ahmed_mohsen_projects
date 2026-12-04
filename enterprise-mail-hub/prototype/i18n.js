@@ -116,9 +116,9 @@
     "Requests": "الطلبات", "On time": "في الموعد", "Avg. hours to answer": "متوسط ساعات الرد", "Download SLA report (CSV)": "تنزيل تقرير المهلة (CSV)",
     "Communication register": "سجل المراسلات", "Every sent message with reference, sender, department, classification and links, for auditors.":
       "كل رسالة مرسلة بمرجعها ومرسلها وإدارتها وتصنيفها وروابطها، للمدققين.", "Reference": "المرجع", "Sender": "المرسل", "Class": "التصنيف",
-    "Mail by project": "البريد حسب المشروع", "Open report": "فتح التقرير", "Scheduled jobs": "المهام المجدولة",
-    "Administrators see the response-deadline escalation, retention and nightly refresh jobs, with their last runs.":
-      "يرى المسؤولون مهام تصعيد مهلة الرد والاحتفاظ والتحديث الليلي مع آخر تشغيل لها.", "Job": "المهمة", "When": "الوقت",
+    "Mail by project": "البريد حسب المشروع", "Open report": "فتح التقرير", "Automations": "الأتمتة",
+    "Administrators see the response-deadline escalation, retention purge and dashboard refresh automations, run one now, or pause and resume it.":
+      "يرى المسؤولون أتمتة تصعيد مهلة الرد وحذف البريد المنتهي وتحديث لوحة المعلومات، ويمكنهم تشغيل أي منها الآن أو إيقافها مؤقتاً واستئنافها.", "Job": "المهمة", "When": "الوقت",
     // governance, audit, admin
     "Policy findings, data-loss-prevention rules, classifications and legal holds.": "مخالفات السياسة وقواعد منع تسرب البيانات والتصنيفات والحفظ القانوني.",
     "Policy findings": "مخالفات السياسة", "DLP rules": "قواعد منع تسرب البيانات", "Classifications": "التصنيفات", "Legal holds": "الحفظ القانوني",

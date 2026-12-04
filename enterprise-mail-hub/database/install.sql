@@ -37,8 +37,8 @@ PROMPT == 10 seed data       ==
 
 PROMPT == 14 Arabic names     ==
 @@14_arabic_names.sql
-PROMPT == 11 scheduler jobs  ==
-@@11_jobs.sql
+-- Scheduled work (SLA escalation, retention purge, dashboard refresh) runs as APEX Automations
+-- defined in the application (apex/f200_enterprise_mail_hub.sql). Without APEX, run @11_jobs.sql instead.
 PROMPT == invalid objects (expect none) ==
 SELECT object_name, object_type FROM user_objects WHERE status <> 'VALID' AND object_name LIKE 'EMH%';
-PROMPT Install complete. Optional: @12_vpd_optional.sql
+PROMPT Install complete. Optional: @12_vpd_optional.sql; without APEX: @11_jobs.sql

@@ -917,7 +917,7 @@
     ["flow_notifications", "Notifications", "The latest notifications from the bell. Each one opens its message, task or approval."],
     ["flow_dlp_validation", "DLP rule check", "A rule whose pattern Oracle cannot compile is refused, with the reason."],
     ["rami_p60", "Communication register", "Every sent message with reference, sender, department, classification and links, for auditors."],
-    ["admin_p79", "Scheduled jobs", "Administrators see the response-deadline escalation, retention and nightly refresh jobs, with their last runs."],
+    ["admin_p79", "Automations", "Administrators see the response-deadline escalation, retention purge and dashboard refresh automations, run one now, or pause and resume it."],
   ];
   function screens(standalone) {
     const grid = SCREENS.map(([f, t, c], i) => `<figure class="scr-item">

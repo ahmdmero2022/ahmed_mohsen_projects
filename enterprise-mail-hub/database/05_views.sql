@@ -269,7 +269,7 @@ SELECT v.violation_id,
   JOIN emh_departments d ON d.dept_id    = s.dept_id;
 
 -- Daily mail volume by department / classification / category.
--- Refreshed nightly by EMH_MV_REFRESH_JOB, so the dashboard does not scan the
+-- Refreshed nightly by the APEX automation EMH_VOLUME_REFRESH, so the dashboard does not scan the
 -- full message table on every page view.
 CREATE MATERIALIZED VIEW mv_emh_daily_volume
   BUILD IMMEDIATE

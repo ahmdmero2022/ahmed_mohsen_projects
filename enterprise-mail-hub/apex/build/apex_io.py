@@ -53,6 +53,13 @@ def import_(path, app_id):
                 print('\n'.join(ls[:8]))
             cx.rollback(); sys.exit(1)
     cx.commit(); print('imported', path, 'as app', app_id, f'({n} blocks)')
+    # APEX imports automations as Disabled: turn the EMH ones on again (same as ../enable_automations.sql)
+    c.execute("""begin apex_util.set_security_group_id(apex_util.find_security_group_id('EMH'));
+        for a in (select static_id from apex_appl_automations
+                   where application_id = :a and static_id like 'emh-%' and polling_status_code <> 'ACTIVE') loop
+          apex_automation.enable(p_application_id => :a, p_static_id => a.static_id);
+        end loop; end;""", a=int(app_id))
+    cx.commit(); print('automations enabled')
 
 if __name__ == '__main__':
     {'export': lambda: export(sys.argv[2], sys.argv[3]), 'import': lambda: import_(sys.argv[2], sys.argv[3])}[sys.argv[1]]()
