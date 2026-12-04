@@ -2,7 +2,7 @@
 
 The delivered `../f200_enterprise_mail_hub.sql` was produced like this, on APEX 24.1.0:
 
-1. `mkapp.sql` (as SYSTEM): creates application 200 with the create-app API: Universal
+1. `mkapp.sql "$EMH_DEV_PASSWORD"` (as SYSTEM): creates application 200 with the create-app API: Universal
    Theme 42, login page, APEX Accounts authentication.
 2. `python3 apex_io.py export 200 shell.sql`: exports that shell.
 3. `python3 gen_app.py shell.sql templates.json gen.sql api_args.json` merges the EMH
@@ -30,5 +30,7 @@ The delivered `../f200_enterprise_mail_hub.sql` was produced like this, on APEX 
    with `apex_export`, translations included. The file is plain ASCII: Arabic literals
    are written as `unistr()`.
 
-The scripts expect the test database at `localhost:1522/FREEPDB1`. Change `DSN` and the
-passwords in `apex_io.py` and `gen_app.py` for another database.
+The scripts expect the test database at `localhost:1522/FREEPDB1`; set `EMH_DSN` for another
+database. They read the passwords from `EMH_DB_PASSWORD` (the EMH schema, for `gen_app.py`) and
+`EMH_APEX_PASSWORD` (the user that imports and exports, `system` unless `EMH_APEX_USER` is set,
+for `apex_io.py` and `apex_translate.py`). See *Test credentials* in the main README.

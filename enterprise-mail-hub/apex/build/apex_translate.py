@@ -22,8 +22,15 @@ UI_ATTRIBUTES = (
 DSN = os.environ.get('EMH_DSN', 'localhost:1522/FREEPDB1')
 
 
+def _need(name):
+    v = os.environ.get(name)
+    if not v:
+        raise SystemExit(f"Set {name} (see README, 'Test credentials').")
+    return v
+
+
 def connect():
-    cx = oracledb.connect(user=os.environ.get('EMH_APEX_USER', 'system'), password=os.environ.get('EMH_APEX_PASSWORD', 'Oracle123'), dsn=DSN)
+    cx = oracledb.connect(user=os.environ.get('EMH_APEX_USER', 'system'), password=_need('EMH_APEX_PASSWORD'), dsn=DSN)
     cx.cursor().execute("begin apex_util.set_workspace('EMH'); end;")
     return cx
 

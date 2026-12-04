@@ -22,7 +22,13 @@ GROUPS = {
 }
 COLORS = {'Organisation': '#eef0f5', 'Projects & operations': '#e7ecf9', 'Mail': '#f3f5fa', 'Governance': '#f8f0d6'}
 import os
-c = oracledb.connect(user='emh', password='Emh12345', dsn=os.environ.get('EMH_DSN', 'localhost/FREEPDB1')).cursor()
+def env(name, default=None):
+    """Connection settings come from the environment, so no password is kept in the code."""
+    v = os.environ.get(name, default)
+    if not v:
+        raise SystemExit(f"Set {name} (see README, 'Test credentials').")
+    return v
+c = oracledb.connect(user=env('EMH_DB_USER', 'emh'), password=env('EMH_DB_PASSWORD'), dsn=env('EMH_DSN', 'localhost/FREEPDB1')).cursor()
 cols = {}
 for t, col, dt, ln, nul in c.execute("""select table_name, column_name, data_type, data_length, nullable
       from user_tab_columns where table_name like 'EMH\\_%' escape '\\' order by table_name, column_id"""):

@@ -1,6 +1,8 @@
 // End-to-end flows through the imported APEX application (ORDS + Chromium).
 // Usage: node apex_flows.js [baseUrl] [appAlias]
 const { chromium } = require('playwright');
+const DEMO_PASSWORD = process.env.EMH_DEMO_PASSWORD;
+if (!DEMO_PASSWORD) { console.error("Set EMH_DEMO_PASSWORD, the demo users' APEX password (see README, 'Test credentials')."); process.exit(2); }
 const BASE = process.argv[2] || 'http://localhost:8181/ords';
 const APP = process.argv[3] || 'emh200';
 const SHOTS = __dirname + '/../../docs/screens/apex/';
@@ -15,7 +17,7 @@ async function login(browser, user) {
   page.on('dialog', d => d.accept());
   await page.goto(`${BASE}/r/emh/${APP}/login`);
   await page.fill('#P9999_USERNAME', user);
-  await page.fill('#P9999_PASSWORD', 'Demo12345');
+  await page.fill('#P9999_PASSWORD', DEMO_PASSWORD);
   await Promise.all([page.waitForLoadState('networkidle'), page.click('button:has-text("Sign In")')]);
   const session = new URL(page.url()).searchParams.get('session');
   page.go = async (p, extra = '') => { await page.goto(`${BASE}/f?p=${APP.toUpperCase()}:${p}:${session}${extra}`); await page.waitForLoadState('networkidle'); };

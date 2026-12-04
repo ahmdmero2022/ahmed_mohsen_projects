@@ -1835,10 +1835,11 @@ installation.</p>
 <span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> prototype <span class="kw">&amp;&amp;</span> <span class="ex">python3</span> <span class="at">-m</span> http.server 8765 <span class="kw">&amp;</span></span>
 <span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="ex">node</span> tests/e2e_prototype.js http://localhost:8765/index.html docs/screens</span>
 <span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="co"># APEX application through ORDS (users need APEX accounts with password Demo12345 in DEV/</span><span class="al">TEST</span><span class="co">)</span></span>
-<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="ex">node</span> tests/apex/apex_smoke.js http://host:8080/ords emh200</span>
-<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="ex">node</span> tests/apex/apex_flows.js http://host:8080/ords emh200</span>
-<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="ex">node</span> tests/apex/apex_i18n.js http://host:8080/ords emh200</span></code></pre></div>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="co"># APEX application through ORDS (demo users need APEX accounts in DEV/</span><span class="al">TEST</span><span class="co">; their password in EMH_DEMO_PASSWORD)</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="bu">export</span> <span class="va">EMH_DEMO_PASSWORD</span><span class="op">=</span><span class="st">&#39;&lt;demo users password&gt;&#39;</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="ex">node</span> tests/apex/apex_smoke.js http://host:8080/ords emh200</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="ex">node</span> tests/apex/apex_flows.js http://host:8080/ords emh200</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a><span class="ex">node</span> tests/apex/apex_i18n.js http://host:8080/ords emh200</span></code></pre></div>
 <p>The APEX tests ran on APEX 24.1.0 with ORDS 26.3 against Oracle
 Database 23ai Free.</p>
 <p>The database test script creates its own messages (subject prefix

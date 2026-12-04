@@ -10,10 +10,17 @@ Output: the shell export with the EMH shared components and pages merged in,
 Usage: python3 gen_app.py <shell_export.sql> <templates.json> <out.sql> [api_args.json]
 """
 import json, re, sys, oracledb
+import os
+def env(name, default=None):
+    """Connection settings come from the environment, so no password is kept in the code."""
+    v = os.environ.get(name, default)
+    if not v:
+        raise SystemExit(f"Set {name} (see README, 'Test credentials').")
+    return v
 
 SHELL, TPL, OUT = sys.argv[1:4]
 T = json.load(open(TPL))
-DB = dict(user='emh', password='Emh12345', dsn='localhost:1522/FREEPDB1')
+DB = dict(user=env('EMH_DB_USER', 'emh'), password=env('EMH_DB_PASSWORD'), dsn=env('EMH_DSN', 'localhost:1522/FREEPDB1'))
 
 # ----------------------------------------------------------------- helpers
 class Raw(str):

@@ -2,8 +2,15 @@
    python3 apex_io.py export <app_id> <file>
    python3 apex_io.py import <file> <app_id>        (replaces the app, as workspace EMH)"""
 import sys, oracledb
-DSN = 'localhost:1522/FREEPDB1'
-def conn(): return oracledb.connect(user='system', password='Oracle123', dsn=DSN)
+import os
+def env(name, default=None):
+    """Connection settings come from the environment, so no password is kept in the code."""
+    v = os.environ.get(name, default)
+    if not v:
+        raise SystemExit(f"Set {name} (see README, 'Test credentials').")
+    return v
+DSN = env('EMH_DSN', 'localhost:1522/FREEPDB1')
+def conn(): return oracledb.connect(user=env('EMH_APEX_USER', 'system'), password=env('EMH_APEX_PASSWORD'), dsn=DSN)
 
 def export(app_id, path):
     c = conn().cursor(); out = c.var(oracledb.DB_TYPE_CLOB)

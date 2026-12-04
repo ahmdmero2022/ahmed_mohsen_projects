@@ -1,6 +1,8 @@
 // Smoke test of the imported APEX application through ORDS.
 // Usage: node apex_smoke.js [baseUrl] [appAlias]   (default http://localhost:8181/ords, emh200)
 const { chromium } = require('playwright');
+const DEMO_PASSWORD = process.env.EMH_DEMO_PASSWORD;
+if (!DEMO_PASSWORD) { console.error("Set EMH_DEMO_PASSWORD, the demo users' APEX password (see README, 'Test credentials')."); process.exit(2); }
 const BASE = process.argv[2] || 'http://localhost:8181/ords';
 const APP = process.argv[3] || 'emh200';
 const SHOTS = __dirname + '/../../docs/screens/apex/';
@@ -35,7 +37,7 @@ async function problems(page) {
     page.on('pageerror', e => jsErrors.push(e.message));
     await page.goto(`${BASE}/r/emh/${APP}/login`);
     await page.fill('#P9999_USERNAME', user);
-    await page.fill('#P9999_PASSWORD', 'Demo12345');
+    await page.fill('#P9999_PASSWORD', DEMO_PASSWORD);
     await Promise.all([page.waitForLoadState('networkidle'), page.click('button:has-text("Sign In")')]);
     const session = new URL(page.url()).searchParams.get('session');
     if (!session) { console.log('FAIL login ' + user + ' -> ' + page.url()); results.push({ user, page: 9999, ok: false, probs: ['login failed'] }); await ctx.close(); continue; }

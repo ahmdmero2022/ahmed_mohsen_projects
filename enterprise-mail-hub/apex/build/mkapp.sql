@@ -1,10 +1,12 @@
-set serveroutput on lines 200
+-- Usage: sqlplus system@//host:port/service @mkapp.sql "$EMH_DEV_PASSWORD"
+-- The argument is the password for the APEX developer account EMH_DEV it creates.
+set serveroutput on lines 200 verify off
 alter session set current_schema = APEX_240100;
 declare
   l_theme wwv_flow_create_app_v3.t_theme;
 begin
   apex_util.set_workspace('EMH');
-  begin apex_util.create_user(p_user_name => 'EMH_DEV', p_web_password => 'Emh12345', p_developer_privs => 'ADMIN:CREATE:DATA_LOADER:EDIT:HELP:MONITOR:SQL',
+  begin apex_util.create_user(p_user_name => 'EMH_DEV', p_web_password => '&1', p_developer_privs => 'ADMIN:CREATE:DATA_LOADER:EDIT:HELP:MONITOR:SQL',
                         p_change_password_on_first_use => 'N'); exception when others then null; end;
   apex_session.create_session(p_app_id => 4000, p_page_id => 1, p_username => 'EMH_DEV');
   apex_util.set_workspace('EMH');

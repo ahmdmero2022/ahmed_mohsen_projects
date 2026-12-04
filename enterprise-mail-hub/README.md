@@ -125,11 +125,28 @@ Run these in DEV or TEST, in this order, after changing the application, the the
 documents. The scripts expect the test database at `localhost:1522/FREEPDB1` and ORDS at
 `http://localhost:8181/ords`; change them for your environment.
 
+### Test credentials
+
+The scripts keep no passwords. They read them from environment variables and stop with a
+message naming the variable if one is missing. Set them in your shell, or in a `.env` file
+that you load with `set -a; . ./.env; set +a`. Never commit that file: `.gitignore` already
+excludes it.
+
+| Variable | Used by | What |
+|---|---|---|
+| `EMH_DB_PASSWORD` | `gen_app.py`, `export_prototype_data.py`, `gen_diagrams.py` | Password of the `EMH` schema |
+| `EMH_DB_USER` | same | Schema user (default `emh`) |
+| `EMH_APEX_PASSWORD` | `apex_io.py`, `apex_translate.py` | Password of the user that imports and exports the APEX application |
+| `EMH_APEX_USER` | same | That user (default `system`) |
+| `EMH_DEMO_PASSWORD` | `tests/apex/*.js` | APEX password of the demo users (MAYA.SAID, YOUSSEF.NABIL, ...) |
+| `EMH_DEV_PASSWORD` | `mkapp.sql`, passed as its argument | Password for the APEX developer account `EMH_DEV` that it creates |
+| `EMH_DSN` | the Python scripts | Database connect string (default `localhost:1522/FREEPDB1`) |
+
 1. Regenerate the APEX export (details in `apex/build/README.md`):
 
    ```bash
    cd apex/build
-   sqlplus system@//host:1521/service @mkapp.sql     # once, before app 200 exists: creates the empty shell
+   sqlplus system@//host:1521/service @mkapp.sql "$EMH_DEV_PASSWORD"   # once, before app 200 exists: creates the empty shell
    python3 apex_io.py export 200 shell.sql           # once: exports that shell
    python3 gen_app.py shell.sql templates.json gen.sql api_args.json
    python3 apex_io.py import gen.sql 200

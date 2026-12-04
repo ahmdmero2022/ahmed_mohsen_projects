@@ -565,7 +565,8 @@ sqlplus emh@//host:1521/service @database/tests/run_tests.sql
 cd prototype && python3 -m http.server 8765 &
 node tests/e2e_prototype.js http://localhost:8765/index.html docs/screens
 
-# APEX application through ORDS (users need APEX accounts with password Demo12345 in DEV/TEST)
+# APEX application through ORDS (demo users need APEX accounts in DEV/TEST; their password in EMH_DEMO_PASSWORD)
+export EMH_DEMO_PASSWORD='<demo users password>'
 node tests/apex/apex_smoke.js http://host:8080/ords emh200
 node tests/apex/apex_flows.js http://host:8080/ords emh200
 node tests/apex/apex_i18n.js http://host:8080/ords emh200

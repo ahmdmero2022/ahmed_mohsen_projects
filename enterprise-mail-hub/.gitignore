@@ -1,0 +1,5 @@
+# local credentials (see README, 'Test credentials')
+.env
+.env.*
+# Python caches
+__pycache__/

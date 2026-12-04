@@ -2,9 +2,16 @@
 prototype renders data produced by the real PL/SQL business logic."""
 import json, datetime, decimal, sys, base64
 import oracledb
+import os
+def env(name, default=None):
+    """Connection settings come from the environment, so no password is kept in the code."""
+    v = os.environ.get(name, default)
+    if not v:
+        raise SystemExit(f"Set {name} (see README, 'Test credentials').")
+    return v
 
-dsn = sys.argv[1] if len(sys.argv) > 1 else "localhost/FREEPDB1"
-con = oracledb.connect(user="emh", password="Emh12345", dsn=dsn)
+dsn = sys.argv[1] if len(sys.argv) > 1 else env("EMH_DSN", "localhost/FREEPDB1")
+con = oracledb.connect(user=env("EMH_DB_USER", "emh"), password=env("EMH_DB_PASSWORD"), dsn=dsn)
 cur = con.cursor()
 
 def rows(sql):
