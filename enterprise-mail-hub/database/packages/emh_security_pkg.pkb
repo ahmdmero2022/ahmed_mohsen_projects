@@ -51,6 +51,54 @@ CREATE OR REPLACE PACKAGE BODY emh_security_pkg IS
     RETURN CASE WHEN v_hit > 0 THEN 'Y' ELSE 'N' END;
   END can_manage_project;
 
+  FUNCTION works_on (
+    p_project_id   IN emh_projects.project_id%TYPE,
+    p_operation_id IN emh_operations.operation_id%TYPE,
+    p_emp_id       IN emh_employees.emp_id%TYPE DEFAULT NULL
+  ) RETURN VARCHAR2 IS
+    v_emp_id emh_employees.emp_id%TYPE := NVL(p_emp_id, emh_util_pkg.current_emp_id);
+    v_hit    NUMBER;
+  BEGIN
+    IF p_operation_id IS NOT NULL THEN
+      SELECT COUNT(*)
+        INTO v_hit
+        FROM emh_operations o
+        JOIN emh_employees  e ON e.emp_id = v_emp_id AND e.status = 'ACTIVE'
+       WHERE o.operation_id = p_operation_id
+         AND (   o.owner_emp_id = e.emp_id
+              OR o.dept_id      = e.dept_id
+              OR EXISTS (SELECT 1 FROM emh_project_members pm
+                          WHERE pm.project_id  = o.project_id
+                            AND pm.emp_id      = e.emp_id
+                            AND pm.member_role IN ('PM','LEAD','MEMBER')));
+    ELSIF p_project_id IS NOT NULL THEN
+      SELECT COUNT(*)
+        INTO v_hit
+        FROM emh_project_members pm
+        JOIN emh_employees       e ON e.emp_id = pm.emp_id AND e.status = 'ACTIVE'
+       WHERE pm.project_id  = p_project_id
+         AND pm.emp_id      = v_emp_id
+         AND pm.member_role IN ('PM','LEAD','MEMBER');
+    ELSE
+      v_hit := 0;
+    END IF;
+    RETURN CASE WHEN v_hit > 0 THEN 'Y' ELSE 'N' END;
+  END works_on;
+
+  FUNCTION can_add_task (
+    p_project_id   IN emh_projects.project_id%TYPE,
+    p_operation_id IN emh_operations.operation_id%TYPE
+  ) RETURN VARCHAR2 IS
+  BEGIN
+    IF p_project_id IS NULL AND p_operation_id IS NULL THEN
+      RETURN 'N';
+    END IF;
+    IF emh_util_pkg.has_role('ADMIN') = 'Y' OR emh_util_pkg.has_role('PMO') = 'Y' THEN
+      RETURN 'Y';
+    END IF;
+    RETURN works_on(p_project_id, p_operation_id);
+  END can_add_task;
+
   FUNCTION is_authorized (p_role_code IN VARCHAR2) RETURN BOOLEAN IS
   BEGIN
     RETURN emh_util_pkg.has_role(p_role_code) = 'Y'

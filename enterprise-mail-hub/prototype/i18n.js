@@ -174,6 +174,17 @@
     "Recall is not possible: a recipient already opened it.": "لا يمكن الاسترداد: فتحها أحد المستلمين.", "Returned to the sender with your comment.": "أُعيدت إلى المرسل مع تعليقك.",
     "Nothing here.": "لا شيء هنا.", "SLA (h)": "المهلة (ساعة)",
     "SLA report downloaded.": "نُزّل تقرير المهلة.", "Task marked done.": "عُلّمت المهمة كمنجزة.", "Task started.": "بدأت المهمة.",
+    // tasks without a message
+    "Add task": "إضافة مهمة", "New task": "مهمة جديدة", "- No project -": "- بدون مشروع -", "- No operation -": "- بدون عملية -", "- Select -": "- اختر -",
+    "What needs to be done": "ما المطلوب إنجازه", "Choose the project or the operation first.": "اختر المشروع أو العملية أولاً.",
+    "No message needed. Only people who work on this project can take it.": "لا حاجة إلى رسالة. لا يمكن إسنادها إلا لمن يعمل على هذا المشروع.",
+    "No message needed. Only people who work on this operation can take it.": "لا حاجة إلى رسالة. لا يمكن إسنادها إلا لمن يعمل على هذه العملية.",
+    "No tasks yet. Add one here or create one from a message.": "لا مهام بعد. أضف مهمة هنا أو أنشئها من رسالة.",
+    "Action items assigned to you or by you. They start from a message or are added to a project or an operation.": "بنود العمل المسندة إليك أو منك. تبدأ من رسالة أو تُضاف إلى مشروع أو عملية.",
+    "Choose the project or the operation the task belongs to.": "اختر المشروع أو العملية التي تتبعها المهمة.",
+    "Write what the task is.": "اكتب ما هي المهمة.",
+    "Choose who does it. Only people who work on it can take it.": "اختر من ينفّذها. لا يمكن إسنادها إلا لمن يعمل عليه.",
+    "The due date cannot be in the past.": "لا يمكن أن يكون تاريخ الاستحقاق في الماضي.",
   };
   const P = (re, fn) => [re, fn];
   const PATTERNS = [
@@ -184,6 +195,9 @@
     P(/^Due (.+)$/, (m) => `الاستحقاق ${m[1]}`),
     // "Maya Said, Karim Adel" and "ERP-26 Oracle ERP Cloud Migration": lists of names, and a code followed by its name
     P(/^[A-Z][a-z]+ [A-Z][a-z]+(, [A-Z][a-z]+ [A-Z][a-z]+)+$/, (m) => { const t = nm(m[0]); return t === m[0].replace(/, /g, "، ") ? null : t; }),
+    // list options "ERP-26 - Oracle ERP Cloud Migration", "OP-DATAMIG - Legacy Data Migration" and "Maya Said - Information Technology"
+    P(/^([A-Z]{2,5}-[A-Z0-9-]+) - (.+)$/, (m) => (NAMES[m[2]] ? `${m[1]} - ${NAMES[m[2]]}` : null)),
+    P(/^([^-]+) - ([^-]+)$/, (m) => (NAMES[m[1]] && NAMES[m[2]] ? `${NAMES[m[1]]} - ${NAMES[m[2]]}` : null)),
     P(/^([A-Z]{2,5}-\d{2}) (.+)$/, (m) => (NAMES[m[2]] ? `${m[1]} ${NAMES[m[2]]}` : null)),
     P(/^To: (.+)$/, (m) => `إلى: ${nm(m[1])}`),
     P(/^From (.+)$/, (m) => `من ${nm(m[1])}`),
@@ -198,6 +212,9 @@
     P(/^Approved\. (\S+) delivered to (\d+) recipient\(s\)\.$/, (m) => `تمت الموافقة. سُلّمت ${m[1]} إلى ${m[2]} مستلم.`),
     P(/^Recalled (\S+)\. Nobody had opened it\.$/, (m) => `استُردّت ${m[1]}. لم يفتحها أحد.`),
     P(/^Task created for (.+)\.$/, (m) => `أُنشئت مهمة لـ ${nm(m[1])}.`),
+    P(/^Task added for (.+)\. They have been told\.$/, (m) => `أُضيفت مهمة لـ ${nm(m[1])} وأُبلغ بها.`),
+    P(/^People who work on (\S+): its owner, its department and its project team\.$/, (m) => `من يعملون على ${m[1]}: مالكها وقسمها وفريق مشروعها.`),
+    P(/^People who work on (\S+): its PM, leads and members\.$/, (m) => `من يعملون على ${m[1]}: مدير المشروع والقادة والأعضاء.`),
     P(/^Finding marked (.+)\.$/, (m) => `عُلّمت المخالفة: ${tr(m[1].replace(/^\w/, (c) => c.toUpperCase()))}.`),
     P(/^Not sent: the message contains data that policy does not allow \((.+)\)\.$/, (m) => `لم تُرسل: تحتوي الرسالة على بيانات لا تسمح بها السياسة (${m[1]}).`),
     P(/^New task: (.+)$/, (m) => `مهمة جديدة: ${m[1]}`), P(/^Task completed: (.+)$/, (m) => `اكتملت المهمة: ${m[1]}`),

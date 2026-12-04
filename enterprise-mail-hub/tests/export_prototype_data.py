@@ -39,6 +39,7 @@ data = {
   "categories": rows("select * from emh_mail_categories order by category_name"),
   "projects": rows("select * from v_emh_project_comm order by project_code"),
   "operations": rows("select * from v_emh_operation_comm order by operation_code"),
+  "project_members": rows("select project_id, emp_id, member_role from emh_project_members order by project_id, emp_id"),
   "messages": rows("""select m.message_id, m.ref_no, m.thread_id, m.parent_message_id, m.subject, m.body_html,
                       m.sender_emp_id, m.status, m.priority, m.class_code, m.category_code, m.project_id,
                       m.operation_id, m.response_required, m.response_due_on, m.sent_on, m.legal_hold,

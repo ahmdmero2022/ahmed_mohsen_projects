@@ -21,7 +21,7 @@
  {
   "name": "Reply is sent with a reference number",
   "ok": true,
-  "detail": "Success Message\nSent as EMH-2026-000208."
+  "detail": "Success Message\nSent as EMH-2026-000261."
  },
  {
   "name": "Confidential message goes to approval",
@@ -50,7 +50,7 @@
  {
   "name": "Notification badge shows unread count",
   "ok": true,
-  "detail": "97"
+  "detail": "3"
  },
  {
   "name": "Notifications dialog lists notifications",
@@ -60,7 +60,7 @@
  {
   "name": "Opening a notification goes to its item and marks it read",
   "ok": true,
-  "detail": "badge 97 -> 96, now on \"Tasks\""
+  "detail": "badge 3 -> 2, now on \"Tasks\""
  },
  {
   "name": "Mark all as read clears unread",
@@ -117,7 +117,7 @@
  {
   "name": "Decision with a main document is sent",
   "ok": true,
-  "detail": "Success Message\nSent as EMH-2026-000210."
+  "detail": "Success Message\nSent as EMH-2026-000263."
  },
  {
   "name": "Message page shows the main document",
@@ -130,7 +130,7 @@
  {
   "name": "Sign when sent adds the sender signature",
   "ok": true,
-  "detail": "Maya Said Lead Solutions Architect · Signed as the sender 04 Dec 2026 12:42 · EMH seal Valid"
+  "detail": "Maya Said Lead Solutions Architect · Signed as the sender 04 Dec 2026 16:36 · EMH seal Valid"
  },
  {
   "name": "Files show as signed",
@@ -143,7 +143,7 @@
  {
   "name": "PDF is served inline for the viewer",
   "ok": true,
-  "detail": "application/pdf; charset=utf-8 | inline; filename=\"Decision-record-107405.pdf\"; filename*=UTF-8''Decision-record-107405.pdf"
+  "detail": "application/pdf; charset=utf-8 | inline; filename=\"Decision-record-159331.pdf\"; filename*=UTF-8''Decision-record-159331.pdf"
  },
  {
   "name": "Next shows the CSV as a table",
@@ -155,6 +155,43 @@
  },
  {
   "name": "Mail categories admin shows the main document rule",
+  "ok": true
+ },
+ {
+  "name": "Add task opens with the project chosen",
+  "ok": true
+ },
+ {
+  "name": "Only people who work on the project can be chosen",
+  "ok": true,
+  "detail": "2 people"
+ },
+ {
+  "name": "Task appears in the project without a message",
+  "ok": true
+ },
+ {
+  "name": "Cancel closes the dialog",
+  "ok": true
+ },
+ {
+  "name": "A task needs a project or an operation",
+  "ok": true
+ },
+ {
+  "name": "The assignee sees the new task in My tasks",
+  "ok": true
+ },
+ {
+  "name": "A stakeholder gets no Add task button",
+  "ok": true
+ },
+ {
+  "name": "Add task opens with the operation chosen",
+  "ok": true
+ },
+ {
+  "name": "Task appears in the operation",
   "ok": true
  }
 ]

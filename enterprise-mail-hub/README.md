@@ -27,8 +27,8 @@ including the chart colours, so charts read clearly on light and dark background
 |---|---|
 | `database/` | Install scripts: tables, indexes, triggers, views, packages, seed data and jobs. `install.sql` runs them all. |
 | `database/packages/` | PL/SQL package specs (`.pks`) and bodies (`.pkb`) |
-| `database/tests/run_tests.sql` | 54 database test cases, including main documents and signatures (last run: 54 passed) |
-| `apex/f200_enterprise_mail_hub.sql` | **APEX 24.1 application export** (39 pages; theme CSS, JavaScript, fonts and icons embedded as 16 static files), produced by `apex_export`. Includes the Arabic translation (published as app 2001, right to left) and the Arabic Text Messages. Last regenerated 4 December 2026 and checked by installing it as a second application. |
+| `database/tests/run_tests.sql` | 63 database test cases, including main documents, signatures and tasks without a message (last run: 63 passed) |
+| `apex/f200_enterprise_mail_hub.sql` | **APEX 24.1 application export** (40 pages; theme CSS, JavaScript, fonts and icons embedded as 16 static files), produced by `apex_export`. Includes the Arabic translation (published as app 2001, right to left) and the Arabic Text Messages. Last regenerated 4 December 2026 and checked by installing it as a second application. |
 | `apex/install_f200_as.sql` | Installs the export into a workspace with a chosen application ID |
 | `apex/build/` | Generator that builds the application through the APEX import API (`gen_app.py`, `apex_io.py`). Arabic texts are in `translations_ar.json`; `apex_translate.py` loads them into the translation repository and publishes the Arabic app. Steps in `apex/build/README.md` |
 | `apex/APEX_BUILD_GUIDE.md` | Page-by-page description of the application, to change or rebuild it by hand |
@@ -37,8 +37,8 @@ including the chart colours, so charts read clearly on light and dark background
 | `prototype/` | Clickable HTML prototype running on data exported from the seeded database |
 | `prototype/docs/` | Online copy of the design document, linked from the prototype. Internal names of the house authentication package and its security findings are left out. Rebuild it with `python3 docs/design/build_web_copy.py` after `build_docs.sh`. |
 | `prototype/screens/` | Screenshots of the real APEX application (11 WebP files), shown on the prototype's Screens page |
-| `tests/` | UI tests (Playwright; prototype last run: 64 passed), the prototype data export and the diagram generator |
-| `tests/apex/` | Browser tests of the APEX application through ORDS (last run: 43 smoke + 35 flows + 13 Arabic and theme, all passed) |
+| `tests/` | UI tests (Playwright; prototype last run: 72 passed), the prototype data export and the diagram generator |
+| `tests/apex/` | Browser tests of the APEX application through ORDS (last run: 43 smoke + 44 flows + 13 Arabic and theme, all passed) |
 | `docs/design/` | Design document: `EMH_Design_Document.pdf` / `.docx` / `.html`, in royal blue and gold, with the APEX build guide as Appendix C. Rebuild it with `build_docs.sh`. |
 | `docs/diagrams/` | ERD and process flows (SVG, PNG and DOT) |
 | `docs/screens/` | UI screenshots |

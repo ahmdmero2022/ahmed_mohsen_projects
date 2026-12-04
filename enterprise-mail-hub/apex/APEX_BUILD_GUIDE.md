@@ -165,7 +165,7 @@ END emh_apex_error_handler;
 | Dashboard | page 1 | | |
 | Mailbox | page 2, P2_FOLDER=INBOX | unread count | |
 | Approvals | page 30 | pending approvals | |
-| Tasks | page 20 | | |
+| Tasks | page 20 (also 21, 22) | | |
 | Projects | page 10 | | |
 | Operations | page 15 | | |
 | Governance | page 40 | | IS_GOV_OFFICER |
@@ -368,19 +368,46 @@ Items and processes in the file. Points to get right:
   `HEALTH`, body: PM, mail last 30 days, overdue responses, open tasks; progress bar from
   `PROGRESS_PCT`). Card action → page 11.
 - 11 *Project workspace*: Region display selector (tabs) with *Correspondence* (IR),
-  *Open responses* (IR), *Tasks* (Interactive Grid), *Team* (classic report on
-  `emh_project_members`). Header region with KPIs from `v_emh_project_comm`.
+  *Open responses* (IR), *Tasks* (IR, with operation code and due date), *Team* (classic
+  report on `emh_project_members`). Header region with KPIs from `v_emh_project_comm`.
+  The *Tasks* IR has an **Add task** button (hot, icon `fa-plus`, position *Right of
+  Interactive Report Search Bar*) that opens page 22 with `P22_PROJECT_ID = &P11_PROJECT_ID.`;
+  server-side condition `emh_security_pkg.can_add_task(:P11_PROJECT_ID, null) = 'Y'`.
+  A dynamic action on *Dialog Closed* of that region refreshes it.
 - 12 *Edit project* (modal, IS_PMO): Form on `EMH_PROJECTS`; *Team* IG calls
   `emh_ops_pkg.add_project_member`.
 
 ### Pages 15–17 — Operations
 Same pattern as projects, using `v_emh_operation_comm`. Show `SLA_HOURS` prominently —
 it drives the response deadline for mail linked to the operation.
+Page 16 also has a *Tasks* IR (`where operation_id = :P16_OPERATION_ID`) with the same
+**Add task** button, passing `P22_OPERATION_ID` and using
+`emh_security_pkg.can_add_task(null, :P16_OPERATION_ID)`.
 
 ### Page 20 — Tasks
 Interactive Report with *Saved reports* "Board" (Group by STATUS) — or a **Cards**
 region grouped by status to match the prototype's board. Row action *Open source
-message* → page 3. Status change → modal 21 calling `emh_ops_pkg.set_task_status`.
+message* → page 3. Status change → modal 21 calling `emh_ops_pkg.set_task_status`. A **New task**
+button opens page 22 with nothing chosen.
+
+### Page 22 — New task (modal, width 720)
+Static region *Task* with:
+- `P22_PROJECT_ID` select list: active, planned or on-hold projects where
+  `emh_security_pkg.can_add_task(project_id, null) = 'Y'`; null text *- No project -*.
+- `P22_OPERATION_ID` select list, cascading on the project: operations not completed or
+  cancelled, of the chosen project if any, where `can_add_task(o.project_id, o.operation_id) = 'Y'`.
+- `P22_TITLE` (required, 300), `P22_DESCRIPTION` (textarea).
+- `P22_ASSIGNEE_ID` select list, cascading on project and operation: active employees where
+  `emh_security_pkg.works_on(nvl(op.project_id, :P22_PROJECT_ID), :P22_OPERATION_ID, e.emp_id) = 'Y'`.
+  Its label is marked required, but the check is a page validation that runs only once a
+  project or operation is chosen, so the user first sees *Choose the project or the operation*.
+- `P22_PRIORITY` (LOV_PRIORITY, default NORMAL), `P22_DUE_DATE` (date picker, DD-MON-YYYY).
+
+Buttons in a *Buttons Container* region in the dialog footer: *Cancel* (dynamic action
+*Cancel Dialog*) and *Add task* (hot). Validations: project or operation; due date not in the
+past; assignee. Process `emh_ops_pkg.create_task` (no source message), success message
+*Task added. The assignee has been told.*, then *Close Dialog*. The package repeats every
+rule, so the page is only a convenience.
 
 ### Pages 30–31 — Approvals
 - 30: Interactive Report on the approval queue query. Highlight rows with

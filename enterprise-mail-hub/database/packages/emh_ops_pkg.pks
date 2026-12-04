@@ -15,7 +15,12 @@ CREATE OR REPLACE PACKAGE emh_ops_pkg AUTHID DEFINER IS
     p_priority     IN emh_tasks.priority%TYPE  DEFAULT NULL
   ) RETURN emh_tasks.task_id%TYPE;
 
-  -- Creates a stand-alone task (from a project/operation workspace).
+  -- Creates a task without a message, in a project or an operation (at least one of them).
+  -- An operation that belongs to a project puts the task in that project too; a project that
+  -- does not match the operation's raises c_err_validation. Raises c_err_invalid_state when the
+  -- project is closed or cancelled, or the operation completed or cancelled; c_err_not_allowed
+  -- unless emh_security_pkg.can_add_task; c_err_validation when the assignee does not work on it
+  -- (emh_security_pkg.works_on), the title is empty or the due date is in the past.
   FUNCTION create_task (
     p_title        IN emh_tasks.title%TYPE,
     p_assignee_id  IN emh_tasks.assignee_emp_id%TYPE,

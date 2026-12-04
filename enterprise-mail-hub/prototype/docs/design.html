@@ -712,6 +712,18 @@ KB); everything else downloads</td>
 <td>Logged for Confidential and Restricted</td>
 <td><code>mark_read</code></td>
 </tr>
+<tr class="odd">
+<td>Task without a message</td>
+<td>Needs a project or an operation (an operation’s project is taken
+from the operation; it must match a chosen project). Not on a closed or
+cancelled project, nor on a completed or cancelled operation. Added by
+the PM, lead or members of the project; for an operation also its owner
+and its department; and by PMO and administrators. The assignee must
+work on the project or operation (owner, department, or PM / lead /
+member); stakeholders and observers cannot be assigned</td>
+<td><code>emh_ops_pkg.create_task</code>,
+<code>emh_security_pkg.can_add_task</code>, <code>works_on</code></td>
+</tr>
 </tbody>
 </table>
 <p><strong>DLP rules shipped in the seed</strong> (Oracle POSIX regular
@@ -1133,6 +1145,18 @@ alt="Viewer in Arabic, right to left" />
 left</figcaption>
 </figure>
 <figure>
+<img src="img/screens_35_add_task.webp" style="width:92.0%"
+alt="Add task without a message, from a project (page 22)" />
+<figcaption aria-hidden="true">Add task without a message, from a
+project (page 22)</figcaption>
+</figure>
+<figure>
+<img src="img/screens_36_operation_tasks.webp" style="width:92.0%"
+alt="Operation page with its tasks and Add task" />
+<figcaption aria-hidden="true">Operation page with its tasks and Add
+task</figcaption>
+</figure>
+<figure>
 <img src="img/screens_21_mobile_dashboard.webp" style="width:40.0%"
 alt="Dashboard on a phone" />
 <figcaption aria-hidden="true">Dashboard on a phone</figcaption>
@@ -1300,6 +1324,19 @@ alt="APEX - Classification banner from the global page on a Confidential message
 <figcaption aria-hidden="true">APEX - Classification banner from the
 global page on a Confidential message</figcaption>
 </figure>
+<figure>
+<img src="img/screens_apex_flow_add_task.webp" style="width:92.0%"
+alt="APEX - New task without a message, opened from a project’s Tasks tab (page 22)" />
+<figcaption aria-hidden="true">APEX - New task without a message, opened
+from a project’s Tasks tab (page 22)</figcaption>
+</figure>
+<figure>
+<img src="img/screens_apex_flow_operation_tasks.webp"
+style="width:92.0%"
+alt="APEX - Operation page with its tasks and Add task (page 16)" />
+<figcaption aria-hidden="true">APEX - Operation page with its tasks and
+Add task (page 16)</figcaption>
+</figure>
 <h3 id="arabic-and-dark-theme">Arabic and dark theme</h3>
 <figure>
 <img src="img/screens_apex_ar_login.webp" style="width:92.0%"
@@ -1437,14 +1474,18 @@ bar, whose badge shows the unread count</td>
 <tr class="odd">
 <td>15–16</td>
 <td>Operations</td>
-<td>Cards, IR</td>
+<td>Cards, IR; operation page lists its messages and its tasks, with
+<em>Add task</em></td>
 <td>all</td>
 </tr>
 <tr class="even">
-<td>20–21</td>
+<td>20–22</td>
 <td>Tasks</td>
-<td>IR with control break, modal status form</td>
-<td>all</td>
+<td>IR with control break, modal status form, modal <em>New task</em>
+form (project, cascading operation and assignee lists) opened from My
+tasks, a project’s Tasks tab and an operation page</td>
+<td>all; <em>Add task</em> only for people who may add
+(<code>can_add_task</code>)</td>
 </tr>
 <tr class="odd">
 <td>30–31</td>
@@ -1652,7 +1693,10 @@ link.</li>
 sets the response deadline of mail linked to it.</li>
 <li><strong>Tasks:</strong> any message can become a task; the task
 keeps the source message and project/operation and appears on the
-project workspace.</li>
+project workspace. Tasks can also be added without a message, straight
+on a project or an operation, by the people who work on it; the assignee
+is told through a notification and the audit trail records that the task
+has no source message.</li>
 <li><strong>Health:</strong> <code>v_emh_project_comm</code> combines
 mail in the last 30 days, open and overdue responses, open tasks and
 pending approvals per project.</li>
@@ -1766,7 +1810,7 @@ online copy.</p>
 <td>Database unit/integration</td>
 <td>PL/SQL script <code>database/tests/run_tests.sql</code></td>
 <td>Every business rule through the package API, as different users</td>
-<td><strong>54 passed, 0 failed</strong></td>
+<td><strong>63 passed, 0 failed</strong></td>
 </tr>
 <tr class="even">
 <td>Region SQL</td>
@@ -1778,12 +1822,13 @@ online copy.</p>
 <tr class="odd">
 <td>UI end-to-end</td>
 <td>Playwright + Chromium, <code>tests/e2e_prototype.js</code></td>
-<td>64 checks across 7 users on the prototype, incl. main document and
-additional files, the viewer (PDF, CSV, arrow keys, Arabic), signing,
-verifying and a changed file, mail categories, the Screens page, the
-online design document, mobile, Arabic / right to left, dark theme and
-JS errors</td>
-<td><strong>64 passed, 0 failed</strong></td>
+<td>72 checks across 7 users on the prototype, incl. adding a task
+without a message from a project, an operation and My tasks, main
+document and additional files, the viewer (PDF, CSV, arrow keys,
+Arabic), signing, verifying and a changed file, mail categories, the
+Screens page, the online design document, mobile, Arabic / right to
+left, dark theme and JS errors</td>
+<td><strong>72 passed, 0 failed</strong></td>
 </tr>
 <tr class="even">
 <td>APEX application, smoke</td>
@@ -1804,8 +1849,12 @@ Organisation toggle (manager widens the project list, note follows, no
 JS errors, employee has no toggle), a Decision record refused without a
 main document, sent with a main document and an additional file and
 <em>Sign when sent</em>, the viewer (inline PDF headers, next file as a
-table), Verify, mail categories admin</td>
-<td><strong>35 passed, 0 failed</strong></td>
+table), Verify, mail categories admin, a task added without a message
+from a project (people limited to those who work on it, Cancel closes
+the dialog), a task with neither project nor operation refused, the
+assignee sees it, no <em>Add task</em> for a stakeholder, a task added
+from an operation page</td>
+<td><strong>44 passed, 0 failed</strong></td>
 </tr>
 <tr class="even">
 <td>APEX application, Arabic and theme</td>
@@ -2075,6 +2124,53 @@ reports it</td>
 <td>Approval first</td>
 <td>The seal waits for the approval and is made at delivery</td>
 </tr>
+<tr class="even">
+<td>TC-DB-46a</td>
+<td>Task without a message</td>
+<td>The project manager adds a task to the project; the assignee is
+notified</td>
+</tr>
+<tr class="odd">
+<td>TC-DB-46b</td>
+<td>Task on an operation</td>
+<td>The task takes the operation’s project</td>
+</tr>
+<tr class="even">
+<td>TC-DB-46c</td>
+<td>Stakeholder</td>
+<td>Cannot add a task (-20911)</td>
+</tr>
+<tr class="odd">
+<td>TC-DB-46d</td>
+<td>Assignee</td>
+<td>An observer cannot be assigned (-20913)</td>
+</tr>
+<tr class="even">
+<td>TC-DB-46e</td>
+<td>Neither</td>
+<td>A task with no project and no operation is refused (-20913)</td>
+</tr>
+<tr class="odd">
+<td>TC-DB-46f</td>
+<td>Mismatch</td>
+<td>An operation of another project is refused (-20913)</td>
+</tr>
+<tr class="even">
+<td>TC-DB-46g</td>
+<td>Department</td>
+<td>A colleague in the operation’s department adds a task</td>
+</tr>
+<tr class="odd">
+<td>TC-DB-46h</td>
+<td>Cancelled operation</td>
+<td>No new tasks (-20912)</td>
+</tr>
+<tr class="even">
+<td>TC-DB-46i</td>
+<td>PMO</td>
+<td>Adds a task to any project; the audit trail says <em>without a
+message</em></td>
+</tr>
 </tbody>
 </table>
 <h2 id="user-acceptance-checklist">10.4 User acceptance checklist</h2>
@@ -2221,6 +2317,20 @@ between files; Download works</td>
 <td>Mark a category <em>Main document required</em></td>
 <td>Governance officer</td>
 <td>Mail of that category cannot be sent without a main document</td>
+</tr>
+<tr class="odd">
+<td>22</td>
+<td>Add a task on a project from its <em>Tasks</em> tab, without a
+message</td>
+<td>Project member</td>
+<td>Only people who work on the project can be chosen; the assignee gets
+a notification and sees it in <em>My tasks</em></td>
+</tr>
+<tr class="even">
+<td>23</td>
+<td>Open a project as a stakeholder</td>
+<td>Stakeholder</td>
+<td>No <em>Add task</em> button</td>
 </tr>
 <tr class="odd">
 <td>17</td>
@@ -2449,6 +2559,33 @@ correspondence, open responses and tasks.</li>
 <li><strong>Operations</strong> shows the same for running operations,
 with their response SLA.</li>
 </ul>
+<h3 id="add-a-task-without-a-message">Add a task without a message</h3>
+<p>Use this for work that did not start from a message, for example a
+step in a plan.</p>
+<ol type="1">
+<li>Open the project and select its <strong>Tasks</strong> tab, or open
+the operation, or go to <strong>Tasks</strong>.</li>
+<li>Select <strong>Add task</strong> (on My tasks: <strong>New
+task</strong>). From a project or an operation, the dialog opens with it
+already chosen.</li>
+<li>Choose the <strong>Project</strong>, the <strong>Operation</strong>,
+or both. The operation list shows the operations of the chosen
+project.</li>
+<li>Type the <strong>Task</strong> and, if needed,
+<strong>Details</strong>.</li>
+<li>In <strong>Assign to</strong>, choose a person. The list only shows
+people who work on the project or operation.</li>
+<li>Set the <strong>Priority</strong> and, if needed, the
+<strong>Due</strong> date. The date cannot be in the past.</li>
+<li>Select <strong>Add task</strong>. The person you chose gets a
+notification, and the task shows in their <em>My tasks</em>, on the
+project and on the operation.</li>
+</ol>
+<p>You see <strong>Add task</strong> only if you may add tasks there:
+the project manager, lead and members of the project; for an operation
+also its owner and the people in its department; and PMO and
+administrators. Closed or cancelled projects and completed or cancelled
+operations take no new tasks.</p>
 <h2 id="governance-officer">12.8 Governance officer</h2>
 <ul>
 <li><strong>Policy findings:</strong> review each blocked or flagged
@@ -3882,7 +4019,7 @@ class="sourceCode sql"><code class="sourceCode sql"><span id="cb6-1"><a href="#c
 </tr>
 <tr class="even">
 <td>Tasks</td>
-<td>page 20</td>
+<td>page 20 (also 21, 22)</td>
 <td></td>
 <td></td>
 </tr>
@@ -4243,9 +4380,16 @@ open tasks; progress bar from <code>PROGRESS_PCT</code>). Card action →
 page 11.</li>
 <li>11 <em>Project workspace</em>: Region display selector (tabs) with
 <em>Correspondence</em> (IR), <em>Open responses</em> (IR),
-<em>Tasks</em> (Interactive Grid), <em>Team</em> (classic report on
-<code>emh_project_members</code>). Header region with KPIs from
-<code>v_emh_project_comm</code>.</li>
+<em>Tasks</em> (IR, with operation code and due date), <em>Team</em>
+(classic report on <code>emh_project_members</code>). Header region with
+KPIs from <code>v_emh_project_comm</code>. The <em>Tasks</em> IR has an
+<strong>Add task</strong> button (hot, icon <code>fa-plus</code>,
+position <em>Right of Interactive Report Search Bar</em>) that opens
+page 22 with <code>P22_PROJECT_ID = &amp;P11_PROJECT_ID.</code>;
+server-side condition
+<code>emh_security_pkg.can_add_task(:P11_PROJECT_ID, null) = 'Y'</code>.
+A dynamic action on <em>Dialog Closed</em> of that region refreshes
+it.</li>
 <li>12 <em>Edit project</em> (modal, IS_PMO): Form on
 <code>EMH_PROJECTS</code>; <em>Team</em> IG calls
 <code>emh_ops_pkg.add_project_member</code>.</li>
@@ -4253,13 +4397,43 @@ page 11.</li>
 <h3 id="pages-1517-operations">Pages 15–17 — Operations</h3>
 <p>Same pattern as projects, using <code>v_emh_operation_comm</code>.
 Show <code>SLA_HOURS</code> prominently — it drives the response
-deadline for mail linked to the operation.</p>
+deadline for mail linked to the operation. Page 16 also has a
+<em>Tasks</em> IR (<code>where operation_id = :P16_OPERATION_ID</code>)
+with the same <strong>Add task</strong> button, passing
+<code>P22_OPERATION_ID</code> and using
+<code>emh_security_pkg.can_add_task(null, :P16_OPERATION_ID)</code>.</p>
 <h3 id="page-20-tasks">Page 20 — Tasks</h3>
 <p>Interactive Report with <em>Saved reports</em> “Board” (Group by
 STATUS) — or a <strong>Cards</strong> region grouped by status to match
 the prototype’s board. Row action <em>Open source message</em> → page 3.
 Status change → modal 21 calling
-<code>emh_ops_pkg.set_task_status</code>.</p>
+<code>emh_ops_pkg.set_task_status</code>. A <strong>New task</strong>
+button opens page 22 with nothing chosen.</p>
+<h3 id="page-22-new-task-modal-width-720">Page 22 — New task (modal,
+width 720)</h3>
+<p>Static region <em>Task</em> with: - <code>P22_PROJECT_ID</code>
+select list: active, planned or on-hold projects where
+<code>emh_security_pkg.can_add_task(project_id, null) = 'Y'</code>; null
+text <em>- No project -</em>. - <code>P22_OPERATION_ID</code> select
+list, cascading on the project: operations not completed or cancelled,
+of the chosen project if any, where
+<code>can_add_task(o.project_id, o.operation_id) = 'Y'</code>. -
+<code>P22_TITLE</code> (required, 300), <code>P22_DESCRIPTION</code>
+(textarea). - <code>P22_ASSIGNEE_ID</code> select list, cascading on
+project and operation: active employees where
+<code>emh_security_pkg.works_on(nvl(op.project_id, :P22_PROJECT_ID), :P22_OPERATION_ID, e.emp_id) = 'Y'</code>.
+Its label is marked required, but the check is a page validation that
+runs only once a project or operation is chosen, so the user first sees
+<em>Choose the project or the operation</em>. -
+<code>P22_PRIORITY</code> (LOV_PRIORITY, default NORMAL),
+<code>P22_DUE_DATE</code> (date picker, DD-MON-YYYY).</p>
+<p>Buttons in a <em>Buttons Container</em> region in the dialog footer:
+<em>Cancel</em> (dynamic action <em>Cancel Dialog</em>) and <em>Add
+task</em> (hot). Validations: project or operation; due date not in the
+past; assignee. Process <code>emh_ops_pkg.create_task</code> (no source
+message), success message <em>Task added. The assignee has been
+told.</em>, then <em>Close Dialog</em>. The package repeats every rule,
+so the page is only a convenience.</p>
 <h3 id="pages-3031-approvals">Pages 30–31 — Approvals</h3>
 <ul>
 <li>30: Interactive Report on the approval queue query. Highlight rows

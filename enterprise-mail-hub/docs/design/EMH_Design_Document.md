@@ -174,6 +174,7 @@ its details are unchanged since a named user signed it in EMH. Statuses: **VALID
 | Signing | Sent messages only; sender signs as AUTHOR, an approver who approved as APPROVAL, a recipient as RECEIPT; once per part; *Sign when sent* seals at release (after approval if needed), dated with the sent date; a signature made later carries the time of signing | `emh_sign_pkg.sign`, `seal_on_release` |
 | Viewing in the browser | Inline only for PDF, PNG and JPEG, typed by file extension (never by the uploaded MIME type); text and CSV shown as text / table (first 30 KB); everything else downloads | `EMH_DOWNLOAD` process, page 6 |
 | Read receipts | Logged for Confidential and Restricted | `mark_read` |
+| Task without a message | Needs a project or an operation (an operation's project is taken from the operation; it must match a chosen project). Not on a closed or cancelled project, nor on a completed or cancelled operation. Added by the PM, lead or members of the project; for an operation also its owner and its department; and by PMO and administrators. The assignee must work on the project or operation (owner, department, or PM / lead / member); stakeholders and observers cannot be assigned | `emh_ops_pkg.create_task`, `emh_security_pkg.can_add_task`, `works_on` |
 
 **DLP rules shipped in the seed** (Oracle POSIX regular expressions — `\b` is not supported
 by Oracle, so word boundaries are written as `(^|[^[:alnum:]])`):
@@ -324,6 +325,10 @@ automated UI test run.
 
 ![Viewer in Arabic, right to left](../screens/34_ar_viewer.png){width=92%}
 
+![Add task without a message, from a project (page 22)](../screens/35_add_task.png){width=92%}
+
+![Operation page with its tasks and Add task](../screens/36_operation_tasks.png){width=92%}
+
 ![Dashboard on a phone](../screens/21_mobile_dashboard.png){width=40%}
 
 ### Screens page in the prototype
@@ -386,6 +391,10 @@ layer) by the automated APEX test run.
 
 ![APEX - Classification banner from the global page on a Confidential message](../screens/apex/flow_confidential_banner.png){width=92%}
 
+![APEX - New task without a message, opened from a project's Tasks tab (page 22)](../screens/apex/flow_add_task.png){width=92%}
+
+![APEX - Operation page with its tasks and Add task (page 16)](../screens/apex/flow_operation_tasks.png){width=92%}
+
 ### Arabic and dark theme
 
 ![APEX - Sign in in Arabic](../screens/apex/ar_login.png){width=92%}
@@ -420,8 +429,8 @@ layer) by the automated APEX test run.
 | 6 | Attachment (modal) | Dynamic content viewer: PDF frame, image, CSV table, text; previous / next; download; SHA-256 | all + `can_view_message` |
 | 5 | Notifications (modal) | Dynamic content list; opening one marks it read and goes to the item; *Mark all as read*. Opened from the bell in the navigation bar, whose badge shows the unread count | all |
 | 10–11 | Projects | Cards, region display selector, IR | members, PMO, auditors |
-| 15–16 | Operations | Cards, IR | all |
-| 20–21 | Tasks | IR with control break, modal status form | all |
+| 15–16 | Operations | Cards, IR; operation page lists its messages and its tasks, with *Add task* | all |
+| 20–22 | Tasks | IR with control break, modal status form, modal *New task* form (project, cascading operation and assignee lists) opened from My tasks, a project's Tasks tab and an operation page | all; *Add task* only for people who may add (`can_add_task`) |
 | 30–31 | Approvals | IR, modal decision | approver, delegate, GOV_OFFICER |
 | 40–46 | Governance centre | IR + modal forms (findings, DLP rules, classifications, legal holds) | GOV_OFFICER |
 | 47–48 | Mail categories | IR + modal form (standard reply time, main document required) | GOV_OFFICER |
@@ -477,7 +486,10 @@ All Interactive Reports allow download to CSV, Excel and PDF.
   project (cascading list). A reply inherits the link.
 - **Deadlines:** an operation's `sla_hours` sets the response deadline of mail linked to it.
 - **Tasks:** any message can become a task; the task keeps the source message and
-  project/operation and appears on the project workspace.
+  project/operation and appears on the project workspace. Tasks can also be added without a
+  message, straight on a project or an operation, by the people who work on it; the
+  assignee is told through a notification and the audit trail records that the task has no
+  source message.
 - **Health:** `v_emh_project_comm` combines mail in the last 30 days, open and overdue
   responses, open tasks and pending approvals per project.
 - **API option:** the packages are callable from ORDS REST handlers, so the projects or
@@ -536,11 +548,11 @@ EMH is configured for the hardened `auth.pkg_security.authenticate` /
 
 | Level | Tool | What | Result |
 |---|---|---|---|
-| Database unit/integration | PL/SQL script `database/tests/run_tests.sql` | Every business rule through the package API, as different users | **54 passed, 0 failed** |
+| Database unit/integration | PL/SQL script `database/tests/run_tests.sql` | Every business rule through the package API, as different users | **63 passed, 0 failed** |
 | Region SQL | python-oracledb parse of every query in `region_queries.sql` | Columns and syntax match the schema | All parse (except `apex_util.get_since`, APEX-only) |
-| UI end-to-end | Playwright + Chromium, `tests/e2e_prototype.js` | 64 checks across 7 users on the prototype, incl. main document and additional files, the viewer (PDF, CSV, arrow keys, Arabic), signing, verifying and a changed file, mail categories, the Screens page, the online design document, mobile, Arabic / right to left, dark theme and JS errors | **64 passed, 0 failed** |
+| UI end-to-end | Playwright + Chromium, `tests/e2e_prototype.js` | 72 checks across 7 users on the prototype, incl. adding a task without a message from a project, an operation and My tasks, main document and additional files, the viewer (PDF, CSV, arrow keys, Arabic), signing, verifying and a changed file, mail categories, the Screens page, the online design document, mobile, Arabic / right to left, dark theme and JS errors | **72 passed, 0 failed** |
 | APEX application, smoke | Playwright + Chromium through ORDS, `tests/apex/apex_smoke.js` | Every page as 3 roles: no APEX/ORA/JS errors; authorization blocks 12 forbidden page visits | **43 passed, 0 failed** |
-| APEX application, flows | Playwright, `tests/apex/apex_flows.js` | Read in reading pane, reply and send, confidential mail to approval with classification banner, manager approves, DLP hint while typing, task from message and status dialog, notification badge, open a notification and mark all as read, DLP rule validation, dashboard Me / Organisation toggle (manager widens the project list, note follows, no JS errors, employee has no toggle), a Decision record refused without a main document, sent with a main document and an additional file and *Sign when sent*, the viewer (inline PDF headers, next file as a table), Verify, mail categories admin | **35 passed, 0 failed** |
+| APEX application, flows | Playwright, `tests/apex/apex_flows.js` | Read in reading pane, reply and send, confidential mail to approval with classification banner, manager approves, DLP hint while typing, task from message and status dialog, notification badge, open a notification and mark all as read, DLP rule validation, dashboard Me / Organisation toggle (manager widens the project list, note follows, no JS errors, employee has no toggle), a Decision record refused without a main document, sent with a main document and an additional file and *Sign when sent*, the viewer (inline PDF headers, next file as a table), Verify, mail categories admin, a task added without a message from a project (people limited to those who work on it, Cancel closes the dialog), a task with neither project nor operation refused, the assignee sees it, no *Add task* for a stakeholder, a task added from an operation page | **44 passed, 0 failed** |
 | APEX application, Arabic and theme | Playwright, `tests/apex/apex_i18n.js` | Arabic from the sign-in page, kept after sign-in, right to left; no untranslated message keys on 15 pages; report toolbar, headings and status chips in Arabic; dark and light theme switch; both choices remembered at the next sign-in; back to English | **13 passed, 0 failed** |
 | APEX export re-install | SQL*Plus `@apex/install_f200_as.sql EMH 201` | The delivered `f200` file installs as a new app ID with its Arabic translation (published as `<id>1`) and passes the suites | **Passed** |
 | User acceptance | Manual checklist (10.4) | Business scenarios by key users | To run in UAT |
@@ -621,6 +633,15 @@ in production.
 | TC-DB-43/43b | Changed file | CHANGED and the detail names the file; *verify_message* reports it |
 | TC-DB-44a/b | Signature record | Update refused (-20900); a forged row is TAMPERED |
 | TC-DB-45 | Approval first | The seal waits for the approval and is made at delivery |
+| TC-DB-46a | Task without a message | The project manager adds a task to the project; the assignee is notified |
+| TC-DB-46b | Task on an operation | The task takes the operation's project |
+| TC-DB-46c | Stakeholder | Cannot add a task (-20911) |
+| TC-DB-46d | Assignee | An observer cannot be assigned (-20913) |
+| TC-DB-46e | Neither | A task with no project and no operation is refused (-20913) |
+| TC-DB-46f | Mismatch | An operation of another project is refused (-20913) |
+| TC-DB-46g | Department | A colleague in the operation's department adds a task |
+| TC-DB-46h | Cancelled operation | No new tasks (-20912) |
+| TC-DB-46i | PMO | Adds a task to any project; the audit trail says *without a message* |
 
 ## 10.4 User acceptance checklist
 
@@ -646,6 +667,8 @@ in production.
 | 19 | Open the main document and the other files in the viewer | Recipient | PDF and images shown in the page, CSV as a table; arrows move between files; Download works |
 | 20 | Sign a received message, then *Verify signatures* | Recipient | Receipt signature listed; all signatures valid |
 | 21 | Mark a category *Main document required* | Governance officer | Mail of that category cannot be sent without a main document |
+| 22 | Add a task on a project from its *Tasks* tab, without a message | Project member | Only people who work on the project can be chosen; the assignee gets a notification and sees it in *My tasks* |
+| 23 | Open a project as a stakeholder | Stakeholder | No *Add task* button |
 | 17 | In Arabic, open the dashboard, projects, approvals and admin employees | Any / admin | Names of people, departments and projects, status and priority labels, approval reasons and the footer version in Arabic; subjects and codes as written |
 
 # 11. Deployment
@@ -788,6 +811,27 @@ mail. When you will be out of office, ask the administrator to set your out-of-o
   message it came from.
 - **Projects** shows each project's health, correspondence, open responses and tasks.
 - **Operations** shows the same for running operations, with their response SLA.
+
+### Add a task without a message
+
+Use this for work that did not start from a message, for example a step in a plan.
+
+1. Open the project and select its **Tasks** tab, or open the operation, or go to **Tasks**.
+2. Select **Add task** (on My tasks: **New task**). From a project or an operation, the
+   dialog opens with it already chosen.
+3. Choose the **Project**, the **Operation**, or both. The operation list shows the operations
+   of the chosen project.
+4. Type the **Task** and, if needed, **Details**.
+5. In **Assign to**, choose a person. The list only shows people who work on the project or
+   operation.
+6. Set the **Priority** and, if needed, the **Due** date. The date cannot be in the past.
+7. Select **Add task**. The person you chose gets a notification, and the task shows in their
+   *My tasks*, on the project and on the operation.
+
+You see **Add task** only if you may add tasks there: the project manager, lead and members
+of the project; for an operation also its owner and the people in its department; and PMO and
+administrators. Closed or cancelled projects and completed or cancelled operations take no
+new tasks.
 
 ## 12.8 Governance officer
 

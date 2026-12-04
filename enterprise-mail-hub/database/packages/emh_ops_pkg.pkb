@@ -23,7 +23,9 @@ CREATE OR REPLACE PACKAGE BODY emh_ops_pkg IS
     RETURNING task_id INTO v_id;
 
     emh_notify_pkg.notify(p_assignee_id, 'TASK_ASSIGNED', 'New task: ' || SUBSTR(p_title, 1, 250), 20, v_id);
-    emh_util_pkg.log_event('TASK_CREATED', 'TASK', v_id, 'from message ' || NVL(TO_CHAR(p_message_id), '-'));
+    emh_util_pkg.log_event('TASK_CREATED', 'TASK', v_id,
+      CASE WHEN p_message_id IS NOT NULL THEN 'from message ' || p_message_id
+           ELSE 'without a message, project ' || NVL(TO_CHAR(p_project_id), '-') || ', operation ' || NVL(TO_CHAR(p_operation_id), '-') END);
     RETURN v_id;
   EXCEPTION
     WHEN NO_DATA_FOUND THEN
@@ -63,11 +65,53 @@ CREATE OR REPLACE PACKAGE BODY emh_ops_pkg IS
     p_priority     IN emh_tasks.priority%TYPE     DEFAULT 'NORMAL',
     p_description  IN emh_tasks.description%TYPE  DEFAULT NULL
   ) RETURN emh_tasks.task_id%TYPE IS
+    v_project_id emh_tasks.project_id%TYPE := p_project_id;
+    v_op_project emh_operations.project_id%TYPE;
+    v_status     VARCHAR2(20);
   BEGIN
     IF TRIM(p_title) IS NULL THEN
       emh_util_pkg.raise_error(emh_util_pkg.c_err_validation, 'Task title is required.');
     END IF;
-    RETURN insert_task(p_title, p_description, NULL, p_project_id, p_operation_id,
+    IF p_project_id IS NULL AND p_operation_id IS NULL THEN
+      emh_util_pkg.raise_error(emh_util_pkg.c_err_validation, 'Choose the project or the operation the task belongs to.');
+    END IF;
+
+    IF p_operation_id IS NOT NULL THEN
+      BEGIN
+        SELECT project_id, status INTO v_op_project, v_status FROM emh_operations WHERE operation_id = p_operation_id;
+      EXCEPTION
+        WHEN NO_DATA_FOUND THEN
+          emh_util_pkg.raise_error(emh_util_pkg.c_err_not_found, 'Operation ' || p_operation_id || ' does not exist.');
+      END;
+      IF p_project_id IS NOT NULL AND (v_op_project IS NULL OR v_op_project <> p_project_id) THEN
+        emh_util_pkg.raise_error(emh_util_pkg.c_err_validation, 'This operation is not part of the chosen project.');
+      END IF;
+      IF v_status IN ('COMPLETED','CANCELLED') THEN
+        emh_util_pkg.raise_error(emh_util_pkg.c_err_invalid_state, 'This operation is ' || LOWER(v_status) || ' and takes no new tasks.');
+      END IF;
+      v_project_id := v_op_project;          -- an operation inside a project puts the task in that project
+    END IF;
+
+    IF v_project_id IS NOT NULL THEN
+      BEGIN
+        SELECT status INTO v_status FROM emh_projects WHERE project_id = v_project_id;
+      EXCEPTION
+        WHEN NO_DATA_FOUND THEN
+          emh_util_pkg.raise_error(emh_util_pkg.c_err_not_found, 'Project ' || v_project_id || ' does not exist.');
+      END;
+      IF v_status IN ('CLOSED','CANCELLED') THEN
+        emh_util_pkg.raise_error(emh_util_pkg.c_err_invalid_state, 'This project is ' || LOWER(v_status) || ' and takes no new tasks.');
+      END IF;
+    END IF;
+
+    IF emh_security_pkg.can_add_task(v_project_id, p_operation_id) = 'N' THEN
+      emh_util_pkg.raise_error(emh_util_pkg.c_err_not_allowed, 'Only people who work on this project or operation can add tasks to it.');
+    END IF;
+    IF emh_security_pkg.works_on(v_project_id, p_operation_id, p_assignee_id) = 'N' THEN
+      emh_util_pkg.raise_error(emh_util_pkg.c_err_validation, 'The assignee does not work on this project or operation.');
+    END IF;
+
+    RETURN insert_task(TRIM(p_title), p_description, NULL, v_project_id, p_operation_id,
                        p_assignee_id, p_due_date, p_priority);
   END create_task;
 

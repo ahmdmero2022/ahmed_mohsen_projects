@@ -18,6 +18,23 @@ CREATE OR REPLACE PACKAGE emh_security_pkg AUTHID DEFINER IS
   -- 'Y' when the current user is PM/LEAD of the project, ADMIN or PMO.
   FUNCTION can_manage_project (p_project_id IN emh_projects.project_id%TYPE) RETURN VARCHAR2;
 
+  -- 'Y' when the employee works on the project or operation, and so can be given a task in it:
+  --   operation: its owner, an employee of its department, or someone who works on its project;
+  --   project (no operation): a member as PM, LEAD or MEMBER. Stakeholders and observers only follow it.
+  -- An inactive employee never works on anything.
+  FUNCTION works_on (
+    p_project_id   IN emh_projects.project_id%TYPE,
+    p_operation_id IN emh_operations.operation_id%TYPE,
+    p_emp_id       IN emh_employees.emp_id%TYPE DEFAULT NULL
+  ) RETURN VARCHAR2;
+
+  -- 'Y' when the current user may add a task to the project or operation without a message:
+  -- someone who works on it (works_on), ADMIN or PMO.
+  FUNCTION can_add_task (
+    p_project_id   IN emh_projects.project_id%TYPE,
+    p_operation_id IN emh_operations.operation_id%TYPE
+  ) RETURN VARCHAR2;
+
   -- Boolean wrapper for APEX Authorization Schemes (PL/SQL Function Returning Boolean):
   --   RETURN emh_security_pkg.is_authorized('GOV_OFFICER');
   -- ADMIN implicitly holds every role.

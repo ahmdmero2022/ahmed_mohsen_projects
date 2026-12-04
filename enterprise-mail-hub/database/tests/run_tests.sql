@@ -426,6 +426,84 @@ BEGIN
   SELECT COUNT(*) INTO v_n2 FROM emh_signatures WHERE message_id = v_id AND sign_reason = 'AUTHOR' AND signer_emp_id = emh_test_eid('KARIM.ADEL');
   ok('TC-DB-45 seal waits for approval, then signs as sender', v_res = 'PENDING_APPROVAL' AND v_n = 0 AND v_n2 = 1, v_res || ' ' || v_n || '/' || v_n2);
 
+  -- TC-DB-46 tasks without a message, in a project or an operation
+  DECLARE
+    v_t NUMBER;
+    v_erp NUMBER;
+    v_mig NUMBER;
+    FUNCTION prj (p_code VARCHAR2) RETURN NUMBER IS v NUMBER;
+    BEGIN SELECT project_id INTO v FROM emh_projects WHERE project_code = p_code; RETURN v; END;
+    FUNCTION opr (p_code VARCHAR2) RETURN NUMBER IS v NUMBER;
+    BEGIN SELECT operation_id INTO v FROM emh_operations WHERE operation_code = p_code; RETURN v; END;
+  BEGIN
+    v_erp := prj('ERP-26');
+    v_mig := opr('OP-DATAMIG');
+    -- a: the PM adds a task in the project for a member; no message behind it
+    as_user('LINA.MANSOUR');
+    v_t := emh_ops_pkg.create_task('TC-Prepare cut-over checklist', emh_test_eid('NOUR.HAMDI'), prj('ERP-26'),
+                                   p_due_date => TRUNC(SYSDATE) + 7, p_priority => 'HIGH', p_description => 'Steps and owners');
+    SELECT COUNT(*) INTO v_n FROM emh_tasks
+     WHERE task_id = v_t AND source_message_id IS NULL AND project_id = v_erp AND operation_id IS NULL
+       AND assigned_by_emp_id = emh_test_eid('LINA.MANSOUR') AND status = 'OPEN' AND priority = 'HIGH';
+    SELECT COUNT(*) INTO v_n2 FROM emh_notifications WHERE emp_id = emh_test_eid('NOUR.HAMDI') AND notif_type = 'TASK_ASSIGNED' AND link_id = v_t;
+    ok('TC-DB-46a project task without a message; assignee notified', v_n = 1 AND v_n2 = 1, v_n || '/' || v_n2);
+
+    -- b: an operation inside a project puts the task in that project as well
+    as_user('MAYA.SAID');
+    v_t := emh_ops_pkg.create_task('TC-Reconcile migrated vendors', emh_test_eid('YOUSSEF.NABIL'), p_operation_id => opr('OP-DATAMIG'));
+    SELECT COUNT(*) INTO v_n FROM emh_tasks WHERE task_id = v_t AND operation_id = v_mig AND project_id = v_erp;
+    ok('TC-DB-46b operation task takes the operation''s project', v_n = 1, v_n);
+
+    -- c: a stakeholder only follows the project and cannot add tasks to it
+    as_user('HALA.RAMZY');
+    BEGIN
+      v_t := emh_ops_pkg.create_task('TC-not mine', emh_test_eid('NOUR.HAMDI'), prj('ERP-26'));
+      ok('TC-DB-46c stakeholder cannot add a task', FALSE, 'created ' || v_t);
+    EXCEPTION WHEN OTHERS THEN expect_error('TC-DB-46c stakeholder cannot add a task', -20911, SQLCODE, SQLERRM);
+    END;
+
+    -- d: the assignee must work on it (an observer does not)
+    as_user('LINA.MANSOUR');
+    BEGIN
+      v_t := emh_ops_pkg.create_task('TC-observer task', emh_test_eid('OMAR.FAROUK'), prj('ERP-26'));
+      ok('TC-DB-46d assignee must work on the project', FALSE, 'created ' || v_t);
+    EXCEPTION WHEN OTHERS THEN expect_error('TC-DB-46d assignee must work on the project', -20913, SQLCODE, SQLERRM);
+    END;
+
+    -- e: a task needs a project or an operation
+    BEGIN
+      v_t := emh_ops_pkg.create_task('TC-floating task', emh_test_eid('NOUR.HAMDI'));
+      ok('TC-DB-46e project or operation required', FALSE, 'created ' || v_t);
+    EXCEPTION WHEN OTHERS THEN expect_error('TC-DB-46e project or operation required', -20913, SQLCODE, SQLERRM);
+    END;
+
+    -- f: the operation must belong to the chosen project
+    as_user('KARIM.ADEL');
+    BEGIN
+      v_t := emh_ops_pkg.create_task('TC-mismatch', emh_test_eid('KARIM.ADEL'), prj('ERP-26'), opr('OP-MCLOSE'));
+      ok('TC-DB-46f operation outside the project refused', FALSE, 'created ' || v_t);
+    EXCEPTION WHEN OTHERS THEN expect_error('TC-DB-46f operation outside the project refused', -20913, SQLCODE, SQLERRM);
+    END;
+
+    -- g: a department colleague of the operation can add and take its tasks; a cancelled operation takes none
+    as_user('LAYLA.KAMAL');
+    v_t := emh_ops_pkg.create_task('TC-Inspect pump 3', emh_test_eid('AMIR.SALEH'), p_operation_id => opr('OP-PLANTMNT'));
+    ok('TC-DB-46g department colleague adds an operation task', v_t IS NOT NULL, v_t);
+    UPDATE emh_operations SET status = 'CANCELLED' WHERE operation_code = 'OP-PLANTMNT';
+    BEGIN
+      v_t := emh_ops_pkg.create_task('TC-too late', emh_test_eid('AMIR.SALEH'), p_operation_id => opr('OP-PLANTMNT'));
+      ok('TC-DB-46h cancelled operation takes no tasks', FALSE, 'created ' || v_t);
+    EXCEPTION WHEN OTHERS THEN expect_error('TC-DB-46h cancelled operation takes no tasks', -20912, SQLCODE, SQLERRM);
+    END;
+    UPDATE emh_operations SET status = 'OPEN' WHERE operation_code = 'OP-PLANTMNT';
+
+    -- i: PMO may add a task to a project it is not a member of; the assignee still has to work on it
+    as_user('OMAR.FAROUK');
+    v_t := emh_ops_pkg.create_task('TC-Portfolio review notes', emh_test_eid('HALA.RAMZY'), prj('ESS-26'));
+    SELECT COUNT(*) INTO v_n FROM emh_audit_log WHERE event_type = 'TASK_CREATED' AND entity_id = v_t AND details LIKE 'without a message%';
+    ok('TC-DB-46i PMO adds a task; audit says it has no message', v_n = 1, v_n);
+  END;
+
   -- TC-DB-35 audit trail captured the key events of this run
   SELECT COUNT(DISTINCT event_type) INTO v_n FROM emh_audit_log
    WHERE event_type IN ('MAIL_SENT','APPROVAL_APPROVED','APPROVAL_REJECTED','MAIL_BLOCKED','MAIL_RECALLED','FORWARD_DENIED','TASK_CREATED',

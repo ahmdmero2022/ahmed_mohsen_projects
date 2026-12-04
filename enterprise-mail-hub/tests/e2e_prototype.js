@@ -309,6 +309,47 @@ const ok = (name, cond, info = '') => { cond ? pass++ : fail++; console.log(`${c
   await shot('34_ar_viewer');
   await page.keyboard.press('Escape'); await page.click('#langbtn'); await page.waitForTimeout(150);
 
+  // Tasks without a message, in a project or an operation
+  const pid = (code) => page.evaluate((c) => EMH_PROTO.data.projects.find(p => p.project_code === c).project_id, code);
+  const oid = (code) => page.evaluate((c) => EMH_PROTO.data.operations.find(o => o.operation_code === c).operation_id, code);
+  await login('MAYA.SAID'); await nav('#project/' + await pid('DCR-26')); await page.click('[data-tab="tasks"]'); await page.waitForTimeout(100);
+  ok('UI-65 project lead sees Add task on the project', !!(await page.$('#wstask')));
+  await page.click('#wstask'); await page.waitForTimeout(100);
+  const people = await page.$$eval('#na option', os => os.map(o => o.text));
+  ok('UI-66 dialog opens on the project and offers only people who work on it',
+     /DCR-26/.test(await page.$eval('#np', s => s.options[s.selectedIndex].text)) && people.some(t => /Youssef/.test(t)) && !people.some(t => /Tarek/.test(t)), people.join(' | '));
+  await page.fill('#nt', 'Book the cut-over weekend with the data centre');
+  await page.fill('#nd', 'Confirm the dates with facilities and the vendor.');
+  await pick('#na', 'Youssef'); await page.selectOption('#npr', 'HIGH');
+  await page.fill('#ndue', new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10));
+  await shot('35_add_task');
+  await page.click('#nsave'); await page.waitForTimeout(150);
+  ok('UI-67 task added to the project without a message', /Task added for Youssef Nabil/.test(await toast()) &&
+     /Book the cut-over weekend/.test(await page.textContent('.emh-table')) &&
+     await page.evaluate(() => { const t = EMH_PROTO.data.tasks[0]; return t.source_message_id === null && t.project_code === 'DCR-26' && t.priority === 'HIGH'; }));
+  await nav('#tasks'); await page.click('#newtask'); await page.waitForTimeout(100);
+  await page.fill('#nt', 'Floating task'); await page.click('#nsave'); await page.waitForTimeout(100);
+  ok('UI-68 a task needs a project or an operation', /Choose the project or the operation/.test(await toast()) && !!(await page.$('#nsave')));
+  await page.click('[data-close]'); await page.waitForTimeout(80);
+  await login('YOUSSEF.NABIL'); await nav('#tasks');
+  ok('UI-69 the assignee sees it in My tasks', /Book the cut-over weekend/.test(await page.textContent('main')));
+  await nav('#operation/' + await oid('OP-DATAMIG')); await page.click('[data-tab="tasks"]'); await page.waitForTimeout(100);
+  await page.click('#wstask'); await page.waitForTimeout(100);
+  await page.fill('#nt', 'Reconcile the migrated vendor records'); await pick('#na', 'Maya'); await page.click('#nsave'); await page.waitForTimeout(150);
+  ok('UI-70 department colleague adds an operation task; it joins the operation\'s project',
+     /Reconcile the migrated vendor/.test(await page.textContent('.emh-table')) &&
+     await page.evaluate(() => { const t = EMH_PROTO.data.tasks[0]; return t.operation_code === 'OP-DATAMIG' && t.project_code === 'ERP-26'; }));
+  await shot('36_operation_tasks');
+  await login('RAMI.AZIZ'); await nav('#project/' + await pid('HSE-27')); await page.click('[data-tab="tasks"]'); await page.waitForTimeout(100);
+  ok('UI-71 a stakeholder gets no Add task button', !(await page.$('#wstask')));
+  await login('MAYA.SAID'); await page.click('#langbtn'); await page.waitForTimeout(150);
+  await nav('#tasks'); await page.click('#newtask'); await page.waitForTimeout(150);
+  ok('UI-72 Arabic: the New task dialog is translated, project names included',
+     /مهمة جديدة/.test(await page.textContent('#ntt')) && /إضافة مهمة/.test(await page.textContent('#nsave')) &&
+     /DCR-26 - /.test((await page.$$eval('#np option', os => os.map(o => o.text))).join('|')) &&
+     !/Data Center Relocation/.test((await page.$$eval('#np option', os => os.map(o => o.text))).join('|')));
+  await page.click('[data-close]'); await page.click('#langbtn'); await page.waitForTimeout(150);
+
   // --- Mobile layout
   await page.setViewportSize({ width: 390, height: 844 });
   await login('MAYA.SAID'); await page.waitForTimeout(100);

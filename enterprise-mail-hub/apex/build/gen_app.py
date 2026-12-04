@@ -348,7 +348,7 @@ for seq, (label, page, icon, scheme, current) in enumerate([
         ('Mailbox', 2, 'fa-inbox', None, '2,3'),
         ('Compose', 4, 'fa-pencil-square-o', None, '4'),
         ('Approvals', 30, 'fa-check-square-o', None, '30,31'),
-        ('Tasks', 20, 'fa-tasks', None, '20,21'),
+        ('Tasks', 20, 'fa-tasks', None, '20,21,22'),
         ('Projects', 10, 'fa-folder-open-o', None, '10,11'),
         ('Operations', 15, 'fa-cogs', None, '15,16'),
         ('Governance', 40, 'fa-shield', 'IS_GOV_OFFICER', '40,41,42,43,44,45,46,47,48'),
@@ -614,13 +614,15 @@ class Page:
             p_begin_on_new_line=None if new_row is None else ('Y' if new_row else 'N'), p_colspan=span,
             p_field_template=None if display == 'NATIVE_HIDDEN' else (L_REQ if required else L_OPT),
             p_item_template_options=None if display == 'NATIVE_HIDDEN' else kw.pop('options', '#DEFAULT#:t-Form-fieldContainer--stretchInputs'),
-            p_is_required=True if required else None,
+            p_is_required=True if required is True else None,   # required='label': marked required, checked by a page validation
             p_protection_level=kw.pop('protection', None),
             **{**src, **lovkw, **kw, **a}))
 
     def button(self, name, label, seq, region, action='SUBMIT', hot=False, position='NEXT', url=None, icon=None,
                condition=None, cond_type=None, confirm=None, css=None, confirm_style='danger'):
-        self.calls.append(call('wwv_flow_imp_page.create_page_button', p_id=ID(nid()), p_button_sequence=seq,
+        bid = nid()
+        self.__dict__.setdefault('button_ids', {})[name] = bid
+        self.calls.append(call('wwv_flow_imp_page.create_page_button', p_id=ID(bid), p_button_sequence=seq,
             p_button_plug_id=ID(region), p_button_name=name, p_button_action=action,
             p_button_template_options='#DEFAULT#:t-Button--iconLeft' if icon else '#DEFAULT#',
             p_button_template_id=B_ICON if icon else B_TEXT,
@@ -628,6 +630,7 @@ class Page:
             p_button_redirect_url=url, p_button_condition=condition, p_button_condition2='PLSQL' if cond_type == 'EXPRESSION' else None,
             p_button_condition_type=cond_type, p_confirm_message=confirm, p_confirm_style=confirm_style if confirm else None,
             p_icon_css_classes=icon, p_button_css_classes=css))
+        return bid
 
     def process(self, name, plsql, seq, point='AFTER_SUBMIT', when_button=None, when=None, success=None,
                 region=None, ptype='NATIVE_PLSQL', **kw):
@@ -679,6 +682,25 @@ class Page:
             self.calls.append(call('wwv_flow_imp_page.create_page_da_action', p_id=ID(nid()), p_event_id=ID(eid),
                 p_event_result='TRUE', p_action_sequence=i * 10, p_execute_on_page_init='N', p_action='NATIVE_REFRESH',
                 p_affected_elements_type='REGION', p_affected_region_id=ID(rid)))
+
+    def cancel_dialog(self, seq=10):
+        """Click on the CANCEL button closes the modal dialog without saving."""
+        eid = nid()
+        self.calls.append(call('wwv_flow_imp_page.create_page_da_event', p_id=ID(eid), p_name='Cancel dialog', p_event_sequence=seq,
+            p_triggering_element_type='BUTTON', p_triggering_button_id=ID(self.button_ids['CANCEL']), p_bind_type='bind', p_execution_type='IMMEDIATE',
+            p_bind_event_type='click'))
+        self.calls.append(call('wwv_flow_imp_page.create_page_da_action', p_id=ID(nid()), p_event_id=ID(eid),
+            p_event_result='TRUE', p_action_sequence=10, p_execute_on_page_init='N', p_action='NATIVE_DIALOG_CANCEL'))
+
+    def refresh_after_dialog(self, region, seq=20):
+        """Refreshes a region when a dialog opened from it closes."""
+        eid = nid()
+        self.calls.append(call('wwv_flow_imp_page.create_page_da_event', p_id=ID(eid), p_name='Refresh after dialog',
+            p_event_sequence=seq, p_triggering_element_type='REGION', p_triggering_region_id=ID(region), p_bind_type='bind',
+            p_execution_type='IMMEDIATE', p_bind_event_type='apexafterclosedialog'))
+        self.calls.append(call('wwv_flow_imp_page.create_page_da_action', p_id=ID(nid()), p_event_id=ID(eid), p_event_result='TRUE',
+            p_action_sequence=10, p_execute_on_page_init='N', p_action='NATIVE_REFRESH', p_affected_elements_type='REGION',
+            p_affected_region_id=ID(region)))
 
     def render(self):
         return (f'prompt --application/pages/page_{self.id:05d}\nbegin\n' + '\n'.join(self.calls) + '\nend;\n/')
@@ -1638,9 +1660,14 @@ p.ir('Open responses', """select message_id, ref_no, subject, recipient_name, re
  where project_id = :P11_PROJECT_ID and response_status in ('PENDING','OVERDUE')""", 30, hidden=('MESSAGE_ID',),
      html={'RESPONSE_STATUS': '<span class="emh-chip emh-chip--#RESPONSE_STATUS#">#RESPONSE_STATUS#</span>'},
      fmt={'RESPONSE_DUE_ON': 'DD-MON-YYYY HH24:MI'}, sort=('RESPONSE_DUE_ON', 'ASC'), p_include_in_reg_disp_sel_yn='Y', template=R_STD)
-p.ir('Tasks', """select task_id, title, assignee_name, status, priority, due_date, is_overdue, source_ref_no
+tk = p.ir('Tasks', """select task_id, title, assignee_name, status, priority, due_date, is_overdue, operation_code, source_ref_no
   from v_emh_tasks where project_id = :P11_PROJECT_ID""", 40, hidden=('TASK_ID',),
-     html={'STATUS': '<span class="emh-chip emh-chip--#STATUS#">#STATUS#</span>'}, p_include_in_reg_disp_sel_yn='Y', template=R_STD)
+     html={'STATUS': '<span class="emh-chip emh-chip--#STATUS#">#STATUS#</span>'}, fmt={'DUE_DATE': 'DD-MON-YYYY'},
+     p_include_in_reg_disp_sel_yn='Y', template=R_STD)
+p.button('ADD_TASK', 'Add task', 10, tk, action='REDIRECT_PAGE', hot=True, position='RIGHT_OF_IR_SEARCH_BAR', icon='fa-plus',
+         url='f?p=&APP_ID.:22:&APP_SESSION.::&DEBUG.:RP,22:P22_PROJECT_ID:&P11_PROJECT_ID.',
+         condition="emh_security_pkg.can_add_task(:P11_PROJECT_ID, null) = 'Y'", cond_type='EXPRESSION')
+p.refresh_after_dialog(tk)
 p.ir('Team', """select emh_util_pkg.loc(e.full_name, e.full_name_ar) as full_name, emh_util_pkg.loc(e.job_title, e.job_title_ar) as job_title, emh_util_pkg.loc(d.dept_name, d.dept_name_ar) as dept_name, m.member_role, m.added_on
   from emh_project_members m join emh_employees e on e.emp_id = m.emp_id join emh_departments d on d.dept_id = e.dept_id
  where m.project_id = :P11_PROJECT_ID""", 50, p_include_in_reg_disp_sel_yn='Y', template=R_STD)
@@ -1684,10 +1711,18 @@ p.ir('Correspondence', """select m.message_id, m.ref_no, m.subject, emh_util_pkg
    and emh_security_pkg.can_view_message(m.message_id) = 'Y'""", 20,
      link=(msg_url(), '<span class="fa fa-envelope-o" aria-label="Open"></span>'), hidden=('MESSAGE_ID',),
      fmt={'SENT_ON': 'DD-MON-YYYY HH24:MI', 'RESPONSE_DUE_ON': 'DD-MON-YYYY HH24:MI'}, sort=('SENT_ON', 'DESC'))
+tk = p.ir('Tasks', """select task_id, title, assignee_name, status, priority, due_date, is_overdue, source_ref_no
+  from v_emh_tasks where operation_id = :P16_OPERATION_ID""", 30, hidden=('TASK_ID',),
+     html={'STATUS': '<span class="emh-chip emh-chip--#STATUS#">#STATUS#</span>'}, fmt={'DUE_DATE': 'DD-MON-YYYY'},
+     sort=('DUE_DATE', 'ASC'))
+p.button('ADD_TASK', 'Add task', 10, tk, action='REDIRECT_PAGE', hot=True, position='RIGHT_OF_IR_SEARCH_BAR', icon='fa-plus',
+         url='f?p=&APP_ID.:22:&APP_SESSION.::&DEBUG.:RP,22:P22_OPERATION_ID:&P16_OPERATION_ID.',
+         condition="emh_security_pkg.can_add_task(null, :P16_OPERATION_ID) = 'Y'", cond_type='EXPRESSION')
+p.refresh_after_dialog(tk)
 
-# --------------------------------------------------------- pages 20/21
+# --------------------------------------------------------- pages 20/21/22
 p = Page(20, 'Tasks', 'Tasks', template=P_STD)
-p.ir('My tasks', """select task_id, title, status, priority, due_date, is_overdue, project_code, operation_code,
+mt = p.ir('My tasks', """select task_id, title, status, priority, due_date, is_overdue, project_code, operation_code,
        assigned_by_name, assignee_name, source_message_id, source_ref_no
   from v_emh_tasks
  where assignee_emp_id = :G_EMP_ID or assigned_by_emp_id = :G_EMP_ID""", 10,
@@ -1696,6 +1731,9 @@ p.ir('My tasks', """select task_id, title, status, priority, due_date, is_overdu
      html={'STATUS': '<span class="emh-chip emh-chip--#STATUS#">#STATUS#</span>',
            'SOURCE_REF_NO': '<a href="f?p=&APP_ID.:3:&APP_SESSION.::NO::P3_MESSAGE_ID:#SOURCE_MESSAGE_ID#">#SOURCE_REF_NO#</a>'},
      ctrl_break='STATUS', fmt={'DUE_DATE': 'DD-MON-YYYY'}, sort=('DUE_DATE', 'ASC'))
+p.button('ADD_TASK', 'New task', 10, mt, action='REDIRECT_PAGE', hot=True, position='RIGHT_OF_IR_SEARCH_BAR', icon='fa-plus',
+         url='f?p=&APP_ID.:22:&APP_SESSION.::&DEBUG.:RP,22::')
+p.refresh_after_dialog(mt)
 p = Page(21, 'Task', 'Task', template=P_MODAL, mode='MODAL', dialog_width='640')
 fr = p.form_region('Task', 'EMH_TASKS', 10, 'TASK_ID', ops='u')
 p.item('P21_TASK_ID', 10, fr, 'NATIVE_HIDDEN', source_region=fr, source='TASK_ID', pk=True, data_type='NUMBER', protection='S')
@@ -1705,16 +1743,68 @@ p.item('P21_DUE_DATE', 40, fr, 'NATIVE_DISPLAY_ONLY', prompt='Due', source_regio
        p_format_mask='DD-MON-YYYY')
 p.item('P21_STATUS', 50, fr, 'NATIVE_SELECT_LIST', prompt='Status', named_lov='LOV_TASK_STATUS', source_region=fr, source='STATUS',
        required=True, p_lov_display_null='NO')
-p.button('CANCEL', 'Cancel', 10, fr, action='DEFINED_BY_DA', position='CLOSE')
-p.button('SAVE', 'Update status', 20, fr, hot=True, position='NEXT')
+ft = p.static('Buttons', '', 90, template=R_BTN, position='REGION_POSITION_03', options='#DEFAULT#:t-ButtonRegion--noUI')
+p.button('CANCEL', 'Cancel', 10, ft, action='DEFINED_BY_DA', position='CLOSE')
+p.button('SAVE', 'Update status', 20, ft, hot=True, position='NEXT')
 p.process('Initialize task', None, 10, point='BEFORE_HEADER', region=fr, ptype='NATIVE_FORM_INIT')
 p.process('Set status', "begin\n  emh_ops_pkg.set_task_status(:P21_TASK_ID, :P21_STATUS);\nend;", 10, when_button='SAVE',
           success='Task updated.')
 p.process('Close dialog', None, 20, ptype='NATIVE_CLOSE_WINDOW', p_attribute_02='N', when_button='SAVE')
-eid = nid()
-p.calls.append(call('wwv_flow_imp_page.create_page_da_event', p_id=ID(eid), p_name='Cancel dialog', p_event_sequence=10,
-    p_triggering_element_type='BUTTON', p_triggering_button_id=None, p_bind_type='bind', p_execution_type='IMMEDIATE',
-    p_bind_event_type='click', p_triggering_element='CANCEL'))
+p.cancel_dialog()
+
+# A task without a message, in a project or an operation. emh_ops_pkg.create_task enforces the rules;
+# the lists only offer what the user may choose, and the validations explain the common mistakes.
+p = Page(22, 'New task', 'New task', template=P_MODAL, mode='MODAL', dialog_width='720',
+         help_text='Add a task to a project or an operation without writing a message. Only the people who work on it can take it.')
+nt = p.static('Task', '', 10, template=R_STD)
+p.item('P22_PROJECT_ID', 10, nt, 'NATIVE_SELECT_LIST', prompt='Project', span=6, lov="""select p.project_code || ' - ' || emh_util_pkg.loc(p.project_name, p.project_name_ar) as d, p.project_id as r
+  from emh_projects p
+ where p.status in ('PLANNED','ACTIVE','ON_HOLD')
+   and emh_security_pkg.can_add_task(p.project_id, null) = 'Y'
+ order by p.project_code""", p_lov_null_text='- No project -')
+p.item('P22_OPERATION_ID', 20, nt, 'NATIVE_SELECT_LIST', prompt='Operation', span=6, new_row=False, lov="""select o.operation_code || ' - ' || emh_util_pkg.loc(o.operation_name, o.operation_name_ar) as d, o.operation_id as r
+  from emh_operations o
+ where o.status not in ('COMPLETED','CANCELLED')
+   and (:P22_PROJECT_ID is null or o.project_id = :P22_PROJECT_ID)
+   and emh_security_pkg.can_add_task(o.project_id, o.operation_id) = 'Y'
+ order by o.operation_code""", p_lov_null_text='- No operation -',
+       p_lov_cascade_parent_items='P22_PROJECT_ID', p_ajax_items_to_submit='P22_PROJECT_ID', p_ajax_optimize_refresh='N')
+p.item('P22_TITLE', 30, nt, 'NATIVE_TEXT_FIELD', prompt='Task', required=True, maxlength=300, size=80)
+p.item('P22_DESCRIPTION', 40, nt, 'NATIVE_TEXTAREA', prompt='Details', height=4, size=80, maxlength=4000)
+p.item('P22_ASSIGNEE_ID', 50, nt, 'NATIVE_SELECT_LIST', prompt='Assign to', required='label', span=6, lov="""select emh_util_pkg.loc(e.full_name, e.full_name_ar) || ' - ' || emh_util_pkg.loc(d.dept_name, d.dept_name_ar) as d, e.emp_id as r
+  from emh_employees e join emh_departments d on d.dept_id = e.dept_id
+ where e.status = 'ACTIVE'
+   and emh_security_pkg.works_on((select nvl(o.project_id, :P22_PROJECT_ID) from dual
+                                  left join emh_operations o on o.operation_id = :P22_OPERATION_ID),
+                                 :P22_OPERATION_ID, e.emp_id) = 'Y'
+ order by 1""", p_lov_cascade_parent_items='P22_PROJECT_ID,P22_OPERATION_ID',
+       p_ajax_items_to_submit='P22_PROJECT_ID,P22_OPERATION_ID', p_ajax_optimize_refresh='N')
+p.item('P22_PRIORITY', 60, nt, 'NATIVE_SELECT_LIST', prompt='Priority', named_lov='LOV_PRIORITY', default='NORMAL', span=3,
+       new_row=False, p_lov_display_null='NO')
+p.item('P22_DUE_DATE', 70, nt, 'NATIVE_DATE_PICKER_APEX', prompt='Due', span=3, new_row=False, p_format_mask='DD-MON-YYYY')
+p.item('P22_TASK_ID', 80, nt, 'NATIVE_HIDDEN', protection='S')
+ft = p.static('Buttons', '', 90, template=R_BTN, position='REGION_POSITION_03', options='#DEFAULT#:t-ButtonRegion--noUI')
+p.button('CANCEL', 'Cancel', 10, ft, action='DEFINED_BY_DA', position='CLOSE')
+p.button('CREATE', 'Add task', 20, ft, hot=True, position='NEXT')
+p.validation('Project or operation', ":P22_PROJECT_ID is not null or :P22_OPERATION_ID is not null",
+             'Choose the project or the operation the task belongs to.', 10, item='P22_PROJECT_ID')
+p.validation('Due date not in the past', ":P22_DUE_DATE is null or to_date(:P22_DUE_DATE, 'DD-MON-YYYY') >= trunc(sysdate)",
+             'The due date cannot be in the past.', 20, item='P22_DUE_DATE')
+# Who does the task is asked only once the project or operation is known: until then the list of people is empty.
+p.validation('Assignee', ":P22_ASSIGNEE_ID is not null", 'Choose who does the task.', 30, item='P22_ASSIGNEE_ID',
+             when=":P22_PROJECT_ID is not null or :P22_OPERATION_ID is not null")
+p.process('Add task', """begin
+  :P22_TASK_ID := emh_ops_pkg.create_task(
+    p_title        => :P22_TITLE,
+    p_assignee_id  => :P22_ASSIGNEE_ID,
+    p_project_id   => :P22_PROJECT_ID,
+    p_operation_id => :P22_OPERATION_ID,
+    p_due_date     => to_date(:P22_DUE_DATE, 'DD-MON-YYYY'),
+    p_priority     => :P22_PRIORITY,
+    p_description  => :P22_DESCRIPTION);
+end;""", 10, when_button='CREATE', success='Task added. The assignee has been told.')
+p.process('Close dialog', None, 20, ptype='NATIVE_CLOSE_WINDOW', p_attribute_02='N', when_button='CREATE')
+p.cancel_dialog()
 
 # --------------------------------------------------------- pages 30/31
 def reason_label(x):
@@ -1766,6 +1856,7 @@ p.validation('Comment when rejecting', ":REQUEST <> 'REJECT' or :P31_COMMENT is 
 p.process('Approve', "begin\n  emh_gov_pkg.approve(:P31_APPROVAL_ID, :P31_COMMENT);\nend;", 10, when_button='APPROVE', success='Approved and delivered.')
 p.process('Reject', "begin\n  emh_gov_pkg.reject(:P31_APPROVAL_ID, :P31_COMMENT);\nend;", 20, when_button='REJECT', success='Rejected. The message is back in the sender\'s drafts.')
 p.process('Close dialog', None, 30, ptype='NATIVE_CLOSE_WINDOW', p_attribute_02='N', when=":REQUEST in ('APPROVE','REJECT')")
+p.cancel_dialog()
 
 # --------------------------------------------------------- pages 40-44 (governance)
 p = Page(40, 'Policy findings', 'Governance - policy findings', template=P_STD, authz_name='IS_GOV_OFFICER')
@@ -1792,6 +1883,7 @@ p.button('CANCEL', 'Cancel', 10, rf, action='DEFINED_BY_DA', position='CLOSE')
 p.button('SAVE', 'Record decision', 20, rf, hot=True, position='NEXT')
 p.process('Review', "begin\n  emh_gov_pkg.review_violation(:P44_VIOLATION_ID, :P44_STATUS, :P44_COMMENT);\nend;", 10, when_button='SAVE', success='Decision recorded.')
 p.process('Close dialog', None, 20, ptype='NATIVE_CLOSE_WINDOW', p_attribute_02='N', when_button='SAVE')
+p.cancel_dialog()
 
 p = Page(43, 'Legal holds', 'Governance - legal holds', template=P_STD, authz_name='IS_GOV_OFFICER')
 p.ir('Messages on legal hold', """select m.message_id, m.ref_no, m.subject, m.class_code, emh_util_pkg.loc(s.full_name, s.full_name_ar) as sender, m.sent_on, m.retention_until
@@ -1837,9 +1929,7 @@ def report_form(rpt_id, form_id, title, table, pk, report_sql, fields, authz_nam
                p_attribute_05='Y', p_attribute_06='Y', p_attribute_08='Y', success='Saved.')
     fp.process('Close dialog', None, 20, ptype='NATIVE_CLOSE_WINDOW', p_attribute_02='N',
                when=":REQUEST in ('CREATE','SAVE','DELETE')")
-    fp.calls.append(call('wwv_flow_imp_page.create_page_da_event', p_id=ID(nid()), p_name='Cancel dialog', p_event_sequence=10,
-        p_triggering_element_type='BUTTON', p_triggering_element='CANCEL', p_bind_type='bind', p_execution_type='IMMEDIATE',
-        p_bind_event_type='click'))
+    fp.cancel_dialog()
 
 SEL = 'NATIVE_SELECT_LIST'; TXT = 'NATIVE_TEXT_FIELD'; NUM = 'NATIVE_NUMBER_FIELD'; TA = 'NATIVE_TEXTAREA'
 REQ = {'required': True}

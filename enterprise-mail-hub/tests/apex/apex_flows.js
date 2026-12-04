@@ -241,6 +241,88 @@ async function popupLov(page, item, search) {
   check('Mail categories admin shows the main document rule', /Main document required/i.test(await page.locator('body').innerText()));
   await ctx.close();
 
+  // 10. Tasks without a message: from a project, from an operation and from My tasks
+  const MON = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+  const inDays = n => { const d = new Date(Date.now() + n * 864e5); return `${String(d.getDate()).padStart(2, '0')}-${MON[d.getMonth()]}-${d.getFullYear()}`; };
+  const pickOption = async (frame, item, text) => {
+    const v = await frame.locator(`#${item} option`).evaluateAll((os, t) => (os.find(o => o.textContent.includes(t)) || {}).value, text);
+    await frame.selectOption(`#${item}`, v || '');
+    return !!v;
+  };
+  const openTaskDialog = async (page, button) => {
+    await page.locator(`button:visible:has-text("${button}")`).first().click();
+    const frame = await (await page.waitForSelector('.ui-dialog iframe', { timeout: 10000 })).contentFrame();
+    await frame.waitForSelector('#P22_TITLE');
+    return frame;
+  };
+  // The display selector restores its remembered tab shortly after the page loads, which can undo an early
+  // click: choose Tasks until it stays chosen.
+  const showTasksTab = async page => {
+    await page.waitForSelector('.apex-rds li.apex-rds-selected');
+    for (let i = 0; i < 5; i++) {
+      await page.locator('.apex-rds a.a-RDS-link:has-text("Tasks")').first().click();
+      await page.waitForTimeout(1200);
+      if (await page.locator('.apex-rds li.apex-rds-selected:has-text("Tasks")').count()) return;
+    }
+  };
+  const openProject = async (page, code) => {
+    await page.go(10);
+    await Promise.all([page.waitForLoadState('networkidle'), page.locator('.a-CardView', { hasText: code }).locator('.a-CardView-fullLink').first().click()]);
+    await showTasksTab(page);
+  };
+  const taskTitle = 'Book the cut-over weekend ' + stamp;
+  ({ ctx, page } = await login(browser, 'MAYA.SAID'));
+  await openProject(page, 'DCR-26');
+  let tf = await openTaskDialog(page, 'Add task');
+  check('Add task opens with the project chosen', /DCR-26/.test(await tf.locator('#P22_PROJECT_ID option:checked').innerText()));
+  const people = await tf.locator('#P22_ASSIGNEE_ID option').allInnerTexts();
+  check('Only people who work on the project can be chosen', people.some(t => /Youssef/.test(t)) && !people.some(t => /Tarek/.test(t)), people.filter(t => !/Select/.test(t)).length + ' people');
+  await tf.fill('#P22_TITLE', taskTitle);
+  await tf.fill('#P22_DESCRIPTION', 'List each step of the cut-over weekend with its owner.');
+  await pickOption(tf, 'P22_ASSIGNEE_ID', 'Youssef');
+  await tf.selectOption('#P22_PRIORITY', 'HIGH');
+  await tf.fill('#P22_DUE_DATE_input', inDays(7)).catch(async () => tf.fill('#P22_DUE_DATE', inDays(7)));
+  await tf.click('#P22_TITLE');   // closes the date picker
+  await page.screenshot({ path: SHOTS + 'flow_add_task.png' });
+  await tf.locator('button:has-text("Add task")').click();
+  await page.waitForSelector('.ui-dialog iframe', { state: 'detached', timeout: 10000 }).catch(() => {});
+  await page.waitForTimeout(1500);
+  check('Task appears in the project without a message', await page.locator('td', { hasText: taskTitle }).count() > 0);
+  await showTasksTab(page);
+  tf = await openTaskDialog(page, 'Add task');
+  await tf.locator('button:has-text("Cancel")').click();
+  await page.waitForSelector('.ui-dialog iframe', { state: 'detached', timeout: 5000 }).then(() => true, () => false)
+    .then(closed => check('Cancel closes the dialog', closed));
+  await page.go(20);
+  tf = await openTaskDialog(page, 'New task');
+  await tf.fill('#P22_TITLE', 'Floating task ' + stamp);
+  await tf.locator('button:has-text("Add task")').click();
+  await tf.waitForSelector('.t-Alert--danger, .a-Notification, .t-Form-error', { timeout: 10000 }).catch(() => {});
+  check('A task needs a project or an operation', /Choose the project or the operation/.test(await tf.locator('body').innerText()));
+  await page.keyboard.press('Escape');
+  await ctx.close();
+  ({ ctx, page } = await login(browser, 'YOUSSEF.NABIL'));
+  await page.go(20);
+  check('The assignee sees the new task in My tasks', await page.locator('td', { hasText: taskTitle }).count() > 0);
+  await ctx.close();
+  ({ ctx, page } = await login(browser, 'RAMI.AZIZ'));
+  await openProject(page, 'HSE-27');
+  check('A stakeholder gets no Add task button', await page.locator('button:has-text("Add task")').count() === 0);
+  await ctx.close();
+  ({ ctx, page } = await login(browser, 'YOUSSEF.NABIL'));
+  await page.go(15);
+  await Promise.all([page.waitForLoadState('networkidle'), page.locator('.a-CardView', { hasText: 'OP-DATAMIG' }).locator('.a-CardView-fullLink').first().click()]);
+  tf = await openTaskDialog(page, 'Add task');
+  check('Add task opens with the operation chosen', /OP-DATAMIG/.test(await tf.locator('#P22_OPERATION_ID option:checked').innerText()));
+  await tf.fill('#P22_TITLE', 'Reconcile migrated vendors ' + stamp);
+  await pickOption(tf, 'P22_ASSIGNEE_ID', 'Maya');
+  await tf.locator('button:has-text("Add task")').click();
+  await page.waitForSelector('.ui-dialog iframe', { state: 'detached', timeout: 10000 }).catch(() => {});
+  await page.waitForTimeout(1500);
+  check('Task appears in the operation', await page.locator('td', { hasText: 'Reconcile migrated vendors ' + stamp }).count() > 0);
+  await page.screenshot({ path: SHOTS + 'flow_operation_tasks.png' });
+  await ctx.close();
+
   await browser.close();
   const failed = results.filter(r => !r.ok).length;
   console.log(`\n${results.length - failed} passed, ${failed} failed`);

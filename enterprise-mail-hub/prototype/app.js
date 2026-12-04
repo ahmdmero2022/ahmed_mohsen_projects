@@ -18,6 +18,17 @@
   const msg = (id) => D.messages.find((m) => m.message_id === id);
   const proj = (id) => D.projects.find((p) => p.project_id === id);
   const oper = (id) => D.operations.find((o) => o.operation_id === id);
+  // Who works on a project or an operation (emh_security_pkg.works_on): they can be given its tasks.
+  // Operation: its owner, its department, or the PM / leads / members of its project.
+  // Project: its PM, leads and members. Stakeholders and observers only follow it.
+  const WORKS = ["PM", "LEAD", "MEMBER"];
+  const worksOn = (projectId, operationId, empId = S.me.emp_id) => {
+    const e = emp(empId), inProject = (pid) => !!pid && (D.project_members || []).some((m) => m.project_id === pid && m.emp_id === empId && WORKS.includes(m.member_role));
+    if (operationId) { const o = oper(operationId); return !!o && (o.owner_emp_id === empId || o.dept_id === e.dept_id || inProject(o.project_id)); }
+    return inProject(projectId);
+  };
+  // emh_security_pkg.can_add_task: someone who works on it, ADMIN or PMO.
+  const canAddTask = (projectId, operationId) => !!(projectId || operationId) && (hasRole("PMO") || worksOn(projectId, operationId));
   const hasRole = (r, e = S.me) => (e.roles || "").split(",").includes(r) || (e.roles || "").split(",").includes("ADMIN");
   const initials = (n) => n.split(" ").map((x) => x[0]).slice(0, 2).join("");
   const d = (s) => (s ? new Date(s) : null);
@@ -725,6 +736,57 @@
     };
   }
 
+  // A task without a message, in a project or an operation (emh_ops_pkg.create_task).
+  function newTaskDialog(ctx = {}) {
+    const openP = D.projects.filter((p) => ["PLANNED", "ACTIVE", "ON_HOLD"].includes(p.status) && canAddTask(p.project_id, null));
+    const openO = D.operations.filter((o) => !["COMPLETED", "CANCELLED"].includes(o.status) && canAddTask(o.project_id, o.operation_id));
+    const startP = ctx.operation_id ? (oper(ctx.operation_id).project_id || "") : (ctx.project_id || "");
+    $("#modal-root").innerHTML = `<div class="dlg-backdrop"><div class="dlg dlg--sm" role="dialog" aria-modal="true" aria-labelledby="ntt">
+      <div class="dlg__head"><h2 class="emh-h2" id="ntt">New task</h2><button class="emh-btn emh-btn--quiet" data-close aria-label="Close">✕</button></div>
+      <div class="dlg__body">
+      <div class="emh-field span-2"><label for="np">Project</label><select class="emh-select" id="np"><option value="">- No project -</option>${openP.map((p) => `<option value="${p.project_id}" ${p.project_id === +startP ? "selected" : ""}>${p.project_code} - ${esc(p.project_name)}</option>`).join("")}</select></div>
+      <div class="emh-field span-2"><label for="no">Operation</label><select class="emh-select" id="no"></select></div>
+      <div class="emh-field span-4"><label for="nt">Task</label><input class="emh-input" id="nt" maxlength="300" placeholder="What needs to be done"></div>
+      <div class="emh-field span-4"><label for="nd">Details</label><textarea class="emh-textarea" id="nd" style="min-height:80px"></textarea></div>
+      <div class="emh-field span-2"><label for="na">Assign to</label><select class="emh-select" id="na"></select></div>
+      <div class="emh-field"><label for="npr">Priority</label><select class="emh-select" id="npr">${["LOW", "NORMAL", "HIGH", "URGENT"].map((v) => `<option value="${v}" ${v === "NORMAL" ? "selected" : ""}>${title(v)}</option>`).join("")}</select></div>
+      <div class="emh-field"><label for="ndue">Due</label><input type="date" class="emh-input" id="ndue" min="${new Date().toISOString().slice(0, 10)}"></div>
+      <p class="emh-help span-4" id="nhelp"></p></div>
+      <div class="dlg__foot"><span></span><span class="row"><button class="emh-btn" data-close>Cancel</button><button class="emh-btn emh-btn--primary" id="nsave">Add task</button></span></div></div></div>`;
+    const fillOps = (keep) => {
+      const pid = +$("#np").value || null, ops = openO.filter((o) => !pid || o.project_id === pid);
+      $("#no").innerHTML = `<option value="">- No operation -</option>` + ops.map((o) => `<option value="${o.operation_id}" ${o.operation_id === keep ? "selected" : ""}>${o.operation_code} - ${esc(o.operation_name)}</option>`).join("");
+    };
+    const fillPeople = () => {
+      const pid = +$("#np").value || null, oid = +$("#no").value || null, before = +$("#na").value;
+      const people = pid || oid ? D.employees.filter((e) => worksOn(oid ? oper(oid).project_id : pid, oid, e.emp_id)) : [];
+      $("#na").innerHTML = `<option value="">- Select -</option>` + people.map((e) => `<option value="${e.emp_id}" ${e.emp_id === before ? "selected" : ""}>${esc(e.full_name)} - ${esc(e.dept_name)}</option>`).join("");
+      $("#nhelp").textContent = oid ? `People who work on ${oper(oid).operation_code}: its owner, its department and its project team.` : pid ? `People who work on ${proj(pid).project_code}: its PM, leads and members.` : "Choose the project or the operation first.";
+    };
+    fillOps(ctx.operation_id || null); fillPeople();
+    $("#np").onchange = () => { fillOps(null); fillPeople(); };
+    $("#no").onchange = fillPeople;
+    $("#modal-root").querySelectorAll("[data-close]").forEach((b) => (b.onclick = () => ($("#modal-root").innerHTML = "")));
+    $("#nt").focus();
+    $("#nsave").onclick = () => {
+      const oid = +$("#no").value || null, pid = oid ? (oper(oid).project_id || null) : (+$("#np").value || null), a = +$("#na").value, due = $("#ndue").value;
+      if (!pid && !oid) return toast("Choose the project or the operation the task belongs to.", "danger");
+      if (!$("#nt").value.trim()) return toast("Write what the task is.", "danger");
+      if (!a || !worksOn(pid, oid, a)) return toast("Choose who does it. Only people who work on it can take it.", "danger");
+      if (due && due < new Date().toISOString().slice(0, 10)) return toast("The due date cannot be in the past.", "danger");
+      const t = { task_id: nextId++, title: $("#nt").value.trim(), description: $("#nd").value.trim() || null, status: "OPEN", priority: $("#npr").value, due_date: due || null, is_overdue: "N",
+        assignee_emp_id: a, assignee_name: emp(a).full_name, assigned_by_emp_id: S.me.emp_id, assigned_by_name: S.me.full_name,
+        project_id: pid, project_code: pid ? proj(pid).project_code : null, operation_id: oid, operation_code: oid ? oper(oid).operation_code : null,
+        source_message_id: null, source_ref_no: null };
+      D.tasks.unshift(t);
+      if (pid) proj(pid).open_tasks++;
+      if (oid) oper(oid).open_tasks++;
+      notify(a, "TASK_ASSIGNED", "New task: " + t.title, "#tasks");
+      audit("TASK_CREATED", "TASK", t.task_id, `without a message, project ${pid || "-"}, operation ${oid || "-"}`);
+      $("#modal-root").innerHTML = ""; toast(`Task added for ${emp(a).full_name}. They have been told.`); render();
+    };
+  }
+
   // ------------------------------------------------------------ approvals ---
   function approvals() {
     const mine = myApprovals(), decided = D.approvals.filter((a) => a.decision !== "PENDING" && (a.approver_emp_id === S.me.emp_id || a.sender_emp_id === S.me.emp_id)), sent = D.approvals.filter((a) => a.decision === "PENDING" && a.sender_emp_id === S.me.emp_id);
@@ -784,9 +846,10 @@
     ${tab === "mail" ? `<table class="emh-table"><thead><tr><th>Reference</th><th>Subject</th><th>From</th><th>Class</th><th>Sent</th></tr></thead><tbody>${mails.slice(0, 40).map((m) => `<tr><td><a href="#" data-open="${m.message_id}" class="emh-ref">${m.ref_no}</a></td><td>${esc(m.subject)}</td><td>${esc(emp(m.sender_emp_id).full_name)}</td><td>${chip(m.class_code)}</td><td class="emh-num">${fullDate(m.sent_on)}</td></tr>`).join("") || '<tr><td colspan="5" class="empty">No correspondence filed yet.</td></tr>'}</tbody></table>` : ""}
     ${tab === "resp" ? `<table class="emh-table"><thead><tr><th>Reference</th><th>Waiting for</th><th>Status</th><th>Due</th></tr></thead><tbody>${pending.map((r) => { const m = msg(r.message_id); return `<tr><td><span class="emh-ref">${m.ref_no}</span> ${esc(m.subject)}</td><td>${esc(emp(r.emp_id).full_name)}</td><td>${chip(r.response_status)}</td><td class="emh-num">${fullDate(m.response_due_on)}</td></tr>`; }).join("") || '<tr><td colspan="4" class="empty">Every request has been answered.</td></tr>'}</tbody></table>` : ""}
     ${tab === "tasks" ? taskTable(tasks) : ""}
-    </div></section>`;
+    </div></section>
+    ${tab === "tasks" && canAddTask(isP ? id : null, isP ? null : id) && (isP ? !["CLOSED", "CANCELLED"].includes(x.status) : !["COMPLETED", "CANCELLED"].includes(x.status)) ? `<p class="row" style="margin-top:.75rem"><button class="emh-btn emh-btn--primary" id="wstask">${icon("plus")}Add task</button><span class="emh-muted" style="font-size:.85rem">No message needed. Only people who work on this ${kind} can take it.</span></p>` : ""}`;
   }
-  const taskTable = (tasks) => `<table class="emh-table"><thead><tr><th>Task</th><th>Assignee</th><th>Status</th><th>Due</th><th>Source</th></tr></thead><tbody>${tasks.map((t) => `<tr><td>${esc(t.title)}</td><td>${esc(t.assignee_name)}</td><td>${chip(t.status)}</td><td class="emh-num" style="${t.is_overdue === "Y" ? "color:var(--emh-danger);font-weight:600" : ""}">${t.due_date ? new Date(t.due_date).toLocaleDateString(EMH_I18N.locale()) : "—"}</td><td>${t.source_ref_no ? `<a href="#" data-open="${t.source_message_id}" class="emh-ref">${t.source_ref_no}</a>` : "—"}</td></tr>`).join("") || '<tr><td colspan="5" class="empty">No tasks yet. Create one from any message.</td></tr>'}</tbody></table>`;
+  const taskTable = (tasks) => `<table class="emh-table"><thead><tr><th>Task</th><th>Assignee</th><th>Status</th><th>Due</th><th>Source</th></tr></thead><tbody>${tasks.map((t) => `<tr><td>${esc(t.title)}</td><td>${esc(t.assignee_name)}</td><td>${chip(t.status)}</td><td class="emh-num" style="${t.is_overdue === "Y" ? "color:var(--emh-danger);font-weight:600" : ""}">${t.due_date ? new Date(t.due_date).toLocaleDateString(EMH_I18N.locale()) : "—"}</td><td>${t.source_ref_no ? `<a href="#" data-open="${t.source_message_id}" class="emh-ref">${t.source_ref_no}</a>` : "—"}</td></tr>`).join("") || '<tr><td colspan="5" class="empty">No tasks yet. Add one here or create one from a message.</td></tr>'}</tbody></table>`;
   function operations() {
     return `<div class="emh-pagehead"><div><h1 class="emh-h1">Operations</h1><p>Running business operations and the correspondence that drives them.</p></div></div>
     <section class="emh-panel"><div class="emh-panel__body--flush"><table class="emh-table"><thead><tr><th>Code</th><th>Operation</th><th>Type</th><th>Owner</th><th>Status</th><th class="is-num">SLA (h)</th><th class="is-num">Messages</th><th class="is-num">Overdue</th><th class="is-num">Open tasks</th></tr></thead><tbody>
@@ -799,7 +862,7 @@
     const mine = D.tasks.filter((t) => t.assignee_emp_id === S.me.emp_id || t.assigned_by_emp_id === S.me.emp_id);
     const cols = [["OPEN", "To do"], ["IN_PROGRESS", "In progress"], ["BLOCKED", "Blocked"], ["DONE", "Done"]];
     const next = { OPEN: "IN_PROGRESS", IN_PROGRESS: "DONE", BLOCKED: "IN_PROGRESS" };
-    return `<div class="emh-pagehead"><div><h1 class="emh-h1">My tasks</h1><p>Action items assigned to you or by you. Most start as a message.</p></div></div>
+    return `<div class="emh-pagehead"><div><h1 class="emh-h1">My tasks</h1><p>Action items assigned to you or by you. They start from a message or are added to a project or an operation.</p></div><button class="emh-btn emh-btn--primary" id="newtask">${icon("plus")}New task</button></div>
     <div class="emh-board">${cols.map(([k, l]) => { const ts = mine.filter((t) => t.status === k); return `<section class="emh-board__col" aria-label="${l}"><h3>${l}<span class="emh-muted emh-num">${ts.length}</span></h3>
       ${ts.map((t) => `<div class="emh-task ${t.is_overdue === "Y" && k !== "DONE" ? "is-overdue" : ""}"><div class="emh-task__title">${esc(t.title)}</div>
         <div class="emh-task__meta"><span>${t.project_code || t.operation_code || "General"}</span><span>${t.due_date ? "Due " + new Date(t.due_date).toLocaleDateString(EMH_I18N.locale(), { day: "numeric", month: "short" }) : ""}</span></div>
@@ -940,6 +1003,8 @@
     main.querySelectorAll("[data-review]").forEach((b) => (b.onclick = () => { const v = D.violations.find((x) => x.violation_id === +b.dataset.review); v.review_status = b.dataset.st; audit("VIOLATION_REVIEWED", "VIOLATION", v.violation_id, v.review_status); toast("Finding marked " + title(v.review_status).toLowerCase() + "."); render(); }));
     main.querySelectorAll(".mbx__facets input[type=radio]").forEach((i) => (i.onchange = () => { S.facet[i.name] = i.value; render(); }));
     const ws = $("#wsnew"); if (ws) ws.onclick = () => { const [k, id] = S.route.split("/"); composeDialog(k === "project" ? { proj: +id } : { op: +id, proj: (oper(+id) || {}).project_id }); };
+    const wt = $("#wstask"); if (wt) wt.onclick = () => { const [k, id] = S.route.split("/"); newTaskDialog(k === "project" ? { project_id: +id } : { operation_id: +id }); };
+    const nt = $("#newtask"); if (nt) nt.onclick = () => newTaskDialog();
     const aq = $("#aq"); if (aq) aq.oninput = () => { S.facet.aq = aq.value; const pos = aq.selectionStart; render(); const n = $("#aq"); n.focus(); n.setSelectionRange(pos, pos); };
     const csv = $("#csv"); if (csv) csv.onclick = () => { const lines = [["department", "requests", "on_time_pct", "avg_hours"], ...D.sla_by_dept.map((r) => [r.dept_name, r.total, r.met_pct, r.avg_hours])].map((l) => l.join(",")).join("\n"); const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([lines], { type: "text/csv" })); a.download = "emh_sla_report.csv"; a.click(); toast("SLA report downloaded."); };
     EMH_I18N.wire(render);

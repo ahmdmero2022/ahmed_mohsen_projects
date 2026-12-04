@@ -9,7 +9,7 @@ The delivered `../f200_enterprise_mail_hub.sql` was produced like this, on APEX 
    application into the shell. It adds:
    - shared components: items, authorizations, LOVs, the navigation menu, the
      *EMH Mail Row* report template, authentication and static files;
-   - 36 pages (39 with the shell's own pages).
+   - 37 pages (40 with the shell's own pages).
 
    `templates.json` maps template names to the shell's template IDs. `api_args.json`
    lists the parameters of the `wwv_flow_imp_*` APIs. The generator rejects any call
